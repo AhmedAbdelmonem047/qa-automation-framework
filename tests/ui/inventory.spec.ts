@@ -1,12 +1,13 @@
 import { test, expect } from "@playwright/test";
 import { InventoryPage } from "../../pages/InventoryPage";
-import { LoginPage } from "../../pages/LoginPage";
 
 // Start an authenticated session for each test
+test.use({
+  storageState: "playwright/.auth/user.json",
+});
+
 test.beforeEach(async ({ page }) => {
-  const login = new LoginPage(page);
-  await login.navigate();
-  await login.login("standard_user", "secret_sauce");
+  await page.goto("/inventory.html");
 });
 
 // Product list is visible and loaded

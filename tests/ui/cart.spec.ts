@@ -1,5 +1,4 @@
 import { test, expect } from "@playwright/test";
-import { LoginPage } from "../../pages/LoginPage";
 import { InventoryPage } from "../../pages/InventoryPage";
 import { CartPage } from "../../pages/CartPage";
 
@@ -7,10 +6,12 @@ const BACKPACK = "Sauce Labs Backpack";
 const BIKE_LIGHT = "Sauce Labs Bike Light";
 const BOLT_T_SHIRT = "Sauce Labs Bolt T-Shirt";
 
+test.use({
+  storageState: "playwright/.auth/user.json",
+});
+
 test.beforeEach(async ({ page }) => {
-  const loginPage = new LoginPage(page);
-  await loginPage.navigate();
-  await loginPage.login("standard_user", "secret_sauce");
+  await page.goto("/inventory.html");
 });
 
 // Initial cart state

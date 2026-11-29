@@ -1,0 +1,528 @@
+{
+    "info": {
+        "_postman_id": "8a4c53e4-3f75-4e1f-8b2f-3a0c9f4d0910",
+        "name": "Restful Booker API - D09-T4 and D09-T5",
+        "description": "Postman collection for the Restful Booker practice API. Run requests in order: Health Check, Create Token, then the Bookings requests. Request-level scripts capture the token and booking ID and generate booking data. Collection-level pre-request scripts validate configuration, reset stale run state, and guard request dependencies. Collection-level post-response scripts record response diagnostics and flag 5xx responses. Uses the public demo API credentials in the matching environment.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "Health",
+            "item": [
+                {
+                    "name": "Health Check",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "*/*"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/ping",
+                        "description": "Checks that the Restful Booker API is responding. The demo API returns HTTP 201 for this endpoint."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Health check returns 201 Created', function () {",
+                                    "    pm.response.to.have.status(201);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Authentication",
+            "item": [
+                {
+                    "name": "Create Token",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": "{{baseUrl}}/auth",
+                        "description": "Authenticates using the environment credentials and saves the returned token as the environment variable {{token}}. The token is later sent as a Cookie header for PUT, PATCH, and DELETE requests."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Authentication returns 200 OK', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "",
+                                    "let responseData;",
+                                    "try {",
+                                    "    responseData = pm.response.json();",
+                                    "} catch (error) {",
+                                    "    throw new Error('Authentication response was not valid JSON.');",
+                                    "}",
+                                    "",
+                                    "pm.test('Response contains an authentication token', function () {",
+                                    "    pm.expect(responseData).to.have.property('token');",
+                                    "    pm.expect(responseData.token).to.be.a('string').and.not.empty;",
+                                    "});",
+                                    "",
+                                    "if (responseData && typeof responseData.token === 'string' && responseData.token.length > 0) {",
+                                    "    pm.environment.set('token', responseData.token);",
+                                    "    console.log('Authentication token saved to the active environment.');",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Bookings",
+            "item": [
+                {
+                    "name": "Get Booking IDs",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/booking",
+                        "description": "Returns the booking IDs currently available on the demo API."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Booking IDs request returns 200 OK', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "",
+                                    "pm.test('Response is an array of booking ID objects', function () {",
+                                    "    const data = pm.response.json();",
+                                    "    pm.expect(data).to.be.an('array');",
+                                    "    if (data.length > 0) {",
+                                    "        pm.expect(data[0]).to.have.property('bookingid');",
+                                    "    }",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Create Booking",
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "// Generate unique booking data for each collection run.",
+                                    "const runId = Date.now().toString();",
+                                    "const checkin = new Date();",
+                                    "checkin.setUTCDate(checkin.getUTCDate() + 7);",
+                                    "const checkout = new Date(checkin);",
+                                    "checkout.setUTCDate(checkout.getUTCDate() + 2);",
+                                    "const formatDate = (date) => date.toISOString().slice(0, 10);",
+                                    "",
+                                    "pm.environment.set('bookingFirstName', `QA${runId}`);",
+                                    "pm.environment.set('bookingLastName', 'Automation');",
+                                    "pm.environment.set('bookingCheckin', formatDate(checkin));",
+                                    "pm.environment.set('bookingCheckout', formatDate(checkout));",
+                                    "pm.environment.set('updatedFirstName', `UpdatedQA${runId}`);",
+                                    "pm.environment.set('patchedLastName', `Patched${runId}`);"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Create booking returns 200 OK', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "",
+                                    "const data = pm.response.json();",
+                                    "pm.test('Response contains a booking ID and booking details', function () {",
+                                    "    pm.expect(data).to.have.property('bookingid');",
+                                    "    pm.expect(data.bookingid).to.be.a('number').and.to.be.above(0);",
+                                    "    pm.expect(data).to.have.property('booking');",
+                                    "    pm.expect(data.booking.firstname).to.eql(pm.environment.get('bookingFirstName'));",
+                                    "});",
+                                    "",
+                                    "if (data && Number.isInteger(data.bookingid)) {",
+                                    "    pm.environment.set('bookingId', String(data.bookingid));",
+                                    "    console.log(`Created booking ${data.bookingid}; bookingId saved to the active environment.`);",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"firstname\": \"{{bookingFirstName}}\",\n    \"lastname\": \"{{bookingLastName}}\",\n    \"totalprice\": 150,\n    \"depositpaid\": true,\n    \"bookingdates\": {\n        \"checkin\": \"{{bookingCheckin}}\",\n        \"checkout\": \"{{bookingCheckout}}\"\n    },\n    \"additionalneeds\": \"Breakfast\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": "{{baseUrl}}/booking",
+                        "description": "Creates a booking using generated data. A pre-request script generates unique guest names and future booking dates. The test script saves the returned bookingid into {{bookingId}} for subsequent requests."
+                    }
+                },
+                {
+                    "name": "Get Booking by ID",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/booking/{{bookingId}}",
+                        "description": "Retrieves the booking created earlier in this collection run using the dynamically saved bookingId."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Get booking returns 200 OK', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "",
+                                    "const data = pm.response.json();",
+                                    "pm.test('Retrieved booking matches the created booking', function () {",
+                                    "    pm.expect(data.firstname).to.eql(pm.environment.get('bookingFirstName'));",
+                                    "    pm.expect(data.lastname).to.eql(pm.environment.get('bookingLastName'));",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Update Booking (PUT)",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Cookie",
+                                "value": "token={{token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"firstname\": \"{{updatedFirstName}}\",\n    \"lastname\": \"{{bookingLastName}}\",\n    \"totalprice\": 175,\n    \"depositpaid\": true,\n    \"bookingdates\": {\n        \"checkin\": \"{{bookingCheckin}}\",\n        \"checkout\": \"{{bookingCheckout}}\"\n    },\n    \"additionalneeds\": \"Breakfast and late checkout\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": "{{baseUrl}}/booking/{{bookingId}}",
+                        "description": "Replaces the full booking. Requires the token generated by the Create Token request."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('PUT booking returns 200 OK', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "",
+                                    "const data = pm.response.json();",
+                                    "pm.test('Booking was fully updated', function () {",
+                                    "    pm.expect(data.firstname).to.eql(pm.environment.get('updatedFirstName'));",
+                                    "    pm.expect(data.totalprice).to.eql(175);",
+                                    "    pm.expect(data.additionalneeds).to.eql('Breakfast and late checkout');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Partially Update Booking (PATCH)",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Cookie",
+                                "value": "token={{token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"lastname\": \"{{patchedLastName}}\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": "{{baseUrl}}/booking/{{bookingId}}",
+                        "description": "Updates only the supplied booking field. Requires the token generated by the Create Token request."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('PATCH booking returns 200 OK', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "",
+                                    "const data = pm.response.json();",
+                                    "pm.test('Only the requested field is changed', function () {",
+                                    "    pm.expect(data.lastname).to.eql(pm.environment.get('patchedLastName'));",
+                                    "    pm.expect(data.firstname).to.eql(pm.environment.get('updatedFirstName'));",
+                                    "    pm.expect(data.totalprice).to.eql(175);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Delete Booking",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Cookie",
+                                "value": "token={{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/booking/{{bookingId}}",
+                        "description": "Deletes the booking created by this collection run. Requires the token generated by the Create Token request."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Delete booking returns 201 Created', function () {",
+                                    "    pm.response.to.have.status(201);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Verify Booking Was Deleted",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/booking/{{bookingId}}",
+                        "description": "Confirms that the previously created booking can no longer be retrieved."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Deleted booking returns 404 Not Found', function () {",
+                                    "    pm.response.to.have.status(404);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "event": [
+        {
+            "listen": "prerequest",
+            "script": {
+                "type": "text/javascript",
+                "exec": [
+                    "// Collection-level setup: this runs before every request.",
+                    "const requestName = pm.info.requestName || \"Unnamed request\";",
+                    "const requestMethod = pm.request.method.toUpperCase();",
+                    "",
+                    "// Validate and normalize the API base URL once for every request.",
+                    "const configuredBaseUrl = (pm.environment.get(\"baseUrl\") || \"\").trim();",
+                    "if (!configuredBaseUrl) {",
+                    "    throw new Error(\"Missing environment variable: baseUrl. Select the Restful Booker - Local environment.\");",
+                    "}",
+                    "",
+                    "const baseUrl = configuredBaseUrl.replace(/\\/+$/, \"\");",
+                    "if (!/^https?:\\/\\/[^\\s]+$/i.test(baseUrl)) {",
+                    "    throw new Error(\"Invalid baseUrl. Use a complete HTTP or HTTPS URL.\");",
+                    "}",
+                    "pm.environment.set(\"baseUrl\", baseUrl);",
+                    "",
+                    "// Starting at Health Check resets values left over from an earlier collection run.",
+                    "if (requestName === \"Health Check\") {",
+                    "    pm.environment.set(\"token\", \"\");",
+                    "    pm.environment.set(\"bookingId\", \"\");",
+                    "    pm.collectionVariables.set(\"collectionRunId\", Date.now().toString());",
+                    "    pm.collectionVariables.set(\"requestsCompleted\", \"0\");",
+                    "    pm.collectionVariables.set(\"lastWorkflowCompletedAt\", \"\");",
+                    "    console.log(\"Started a new Restful Booker collection run.\");",
+                    "} else if (!pm.collectionVariables.get(\"collectionRunId\")) {",
+                    "    // Also support running a request manually without first running Health Check.",
+                    "    pm.collectionVariables.set(\"collectionRunId\", Date.now().toString());",
+                    "    pm.collectionVariables.set(\"requestsCompleted\", \"0\");",
+                    "}",
+                    "",
+                    "// Check that credentials are configured before attempting authentication.",
+                    "if (requestName === \"Create Token\") {",
+                    "    const username = pm.environment.get(\"username\");",
+                    "    const password = pm.environment.get(\"password\");",
+                    "",
+                    "    if (!username || !password) {",
+                    "        throw new Error(\"Missing username or password environment variables.\");",
+                    "    }",
+                    "}",
+                    "",
+                    "// Fail early with a useful message if an authenticated operation is run out of order.",
+                    "const tokenRequiredMethods = [\"PUT\", \"PATCH\", \"DELETE\"];",
+                    "if (tokenRequiredMethods.includes(requestMethod) && !pm.environment.get(\"token\")) {",
+                    "    throw new Error(\"Missing authentication token. Run the Create Token request first.\");",
+                    "}",
+                    "",
+                    "const bookingIdRequiredRequests = [",
+                    "    \"Get Booking by ID\",",
+                    "    \"Update Booking (PUT)\",",
+                    "    \"Partially Update Booking (PATCH)\",",
+                    "    \"Delete Booking\",",
+                    "    \"Verify Booking Was Deleted\"",
+                    "];",
+                    "if (bookingIdRequiredRequests.includes(requestName) && !pm.environment.get(\"bookingId\")) {",
+                    "    throw new Error(\"Missing bookingId. Run Create Booking before this request.\");",
+                    "}",
+                    "",
+                    "// Store lightweight diagnostics for the currently executing request.",
+                    "pm.environment.set(\"currentRequestName\", requestName);",
+                    "pm.environment.set(\"currentRequestStartedAt\", new Date().toISOString());",
+                    "console.log(`[${pm.collectionVariables.get(\"collectionRunId\")}] ${requestMethod} ${requestName}`);"
+                ]
+            }
+        },
+        {
+            "listen": "test",
+            "script": {
+                "type": "text/javascript",
+                "exec": [
+                    "// Collection-level checks and diagnostics: this runs after every response.",
+                    "const requestName = pm.info.requestName || \"Unnamed request\";",
+                    "const statusCode = pm.response.code;",
+                    "const responseTimeMs = pm.response.responseTime;",
+                    "const completedRequests = Number(pm.collectionVariables.get(\"requestsCompleted\") || 0) + 1;",
+                    "",
+                    "// Expose the most recent response details in the active environment.",
+                    "pm.environment.set(\"lastRequestName\", requestName);",
+                    "pm.environment.set(\"lastResponseStatus\", String(statusCode));",
+                    "pm.environment.set(\"lastResponseTimeMs\", String(responseTimeMs));",
+                    "pm.environment.set(\"lastResponseAt\", new Date().toISOString());",
+                    "pm.collectionVariables.set(\"requestsCompleted\", String(completedRequests));",
+                    "",
+                    "// Shared guard: request-specific tests below still verify each endpoint's exact status.",
+                    "pm.test(\"Response is not a server error (5xx)\", function () {",
+                    "    pm.expect(statusCode).to.be.below(500);",
+                    "});",
+                    "",
+                    "console.log(`${requestName}: HTTP ${statusCode} in ${responseTimeMs} ms. Completed requests: ${completedRequests}.`);",
+                    "",
+                    "if (requestName === \"Verify Booking Was Deleted\" && statusCode === 404) {",
+                    "    pm.collectionVariables.set(\"lastWorkflowCompletedAt\", new Date().toISOString());",
+                    "    console.log(\"Restful Booker create/read/update/delete workflow completed successfully.\");",
+                    "}"
+                ]
+            }
+        }
+    ],
+    "variable": [
+        {
+            "key": "collectionRunId",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "requestsCompleted",
+            "value": "0",
+            "type": "string"
+        },
+        {
+            "key": "lastWorkflowCompletedAt",
+            "value": "",
+            "type": "string"
+        }
+    ]
+}
