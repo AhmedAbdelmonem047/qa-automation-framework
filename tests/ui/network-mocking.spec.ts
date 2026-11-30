@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { InventoryPage } from "../../pages/InventoryPage";
 
 test.use({
   storageState: "playwright/.auth/user.json",
@@ -6,7 +7,8 @@ test.use({
 
 // Get the actual backpack image URL from SauceDemo.
 async function getBackpackImage(page: Page) {
-  await page.goto("/inventory.html");
+  const inventoryPage = new InventoryPage(page);
+  await inventoryPage.navigate();
 
   const backpack = page.locator('[data-test="inventory-item"]').filter({
     has: page.getByText("Sauce Labs Backpack", { exact: true }),

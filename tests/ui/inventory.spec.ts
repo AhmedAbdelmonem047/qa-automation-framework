@@ -7,7 +7,8 @@ test.use({
 });
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/inventory.html");
+  const inventoryPage = new InventoryPage(page);
+  await inventoryPage.navigate();
 });
 
 // Product list is visible and loaded

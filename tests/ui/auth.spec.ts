@@ -2,6 +2,14 @@ import { test, expect } from "@playwright/test";
 import { LoginPage } from "../../pages/LoginPage";
 import { InventoryPage } from "../../pages/InventoryPage";
 
+// Start each test with a clean state (no authenticated session)
+test.use({
+  storageState: {
+    cookies: [],
+    origins: [],
+  },
+});
+
 // Positive tests
 test("successful login", async ({ page }) => {
   const loginPage = new LoginPage(page);

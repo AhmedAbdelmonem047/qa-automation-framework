@@ -36,6 +36,11 @@ export class InventoryPage {
     });
   }
 
+  // Navigate to the inventory page
+  async navigate(): Promise<void> {
+    await this.page.goto("/inventory.html");
+  }
+
   // Get a specific product's cart action button
   getProductActionButton(
     productName: string,

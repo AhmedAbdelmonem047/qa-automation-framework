@@ -83,16 +83,13 @@ export class ApiClient {
   }
 
   // Full booking update
-  async updateBooking(
-    id: number,
-    booking: Booking,
-    token: string,
-  ): Promise<APIResponse> {
+
+  // Full booking update
+  async updateBooking(id: number, booking: Booking): Promise<APIResponse> {
     return this.request.put(`/booking/${id}`, {
       data: { ...booking },
       headers: {
         Accept: "application/json",
-        Cookie: `token=${token}`,
       },
     });
   }
@@ -101,23 +98,17 @@ export class ApiClient {
   async partialUpdateBooking(
     id: number,
     booking: BookingPatch,
-    token: string,
   ): Promise<APIResponse> {
     return this.request.patch(`/booking/${id}`, {
       data: { ...booking },
       headers: {
         Accept: "application/json",
-        Cookie: `token=${token}`,
       },
     });
   }
 
   // Delete booking
-  async deleteBooking(id: number, token: string): Promise<APIResponse> {
-    return this.request.delete(`/booking/${id}`, {
-      headers: {
-        Cookie: `token=${token}`,
-      },
-    });
+  async deleteBooking(id: number): Promise<APIResponse> {
+    return this.request.delete(`/booking/${id}`);
   }
 }

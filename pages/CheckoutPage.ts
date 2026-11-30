@@ -1,4 +1,7 @@
 import { type Page, type Locator } from "@playwright/test";
+
+import type { CheckoutCustomer } from "../test-data/checkout-data";
+
 import {
   createProductLocators,
   PRODUCT_ITEM_SELECTOR,
@@ -38,9 +41,11 @@ export class CheckoutPage {
     this.firstNameInput = page.getByPlaceholder("First Name", {
       exact: true,
     });
+
     this.lastNameInput = page.getByPlaceholder("Last Name", {
       exact: true,
     });
+
     this.postalCodeInput = page.getByPlaceholder("Zip/Postal Code", {
       exact: true,
     });
@@ -49,10 +54,12 @@ export class CheckoutPage {
       name: "Continue",
       exact: true,
     });
+
     this.cancelButton = page.getByRole("button", {
       name: "Cancel",
       exact: true,
     });
+
     this.errorMessage = page.locator('[data-test="error"]');
 
     // Order overview
@@ -64,9 +71,11 @@ export class CheckoutPage {
     this.productPrices = productLocators.productPrices;
 
     this.paymentInformation = page.locator('[data-test="payment-info-value"]');
+
     this.shippingInformation = page.locator(
       '[data-test="shipping-info-value"]',
     );
+
     this.subtotalLabel = page.locator('[data-test="subtotal-label"]');
     this.taxLabel = page.locator('[data-test="tax-label"]');
     this.totalLabel = page.locator('[data-test="total-label"]');
@@ -91,5 +100,51 @@ export class CheckoutPage {
       name: "Back Home",
       exact: true,
     });
+  }
+
+  // Fill all customer information fields
+  async fillCustomerInformation(customer: CheckoutCustomer): Promise<void> {
+    await this.fillFirstName(customer.firstName);
+    await this.fillLastName(customer.lastName);
+    await this.fillPostalCode(customer.postalCode);
+  }
+
+  // Fill individual customer fields
+  async fillFirstName(value: string): Promise<void> {
+    await this.firstNameInput.fill(value);
+  }
+
+  async fillLastName(value: string): Promise<void> {
+    await this.lastNameInput.fill(value);
+  }
+
+  async fillPostalCode(value: string): Promise<void> {
+    await this.postalCodeInput.fill(value);
+  }
+
+  // Type a first name character by character
+  async typeFirstName(value: string): Promise<void> {
+    await this.firstNameInput.click();
+    await this.firstNameInput.pressSequentially(value);
+  }
+
+  // Continue to order overview
+  async continueToOverview(): Promise<void> {
+    await this.continueButton.click();
+  }
+
+  // Finish the purchase
+  async finishPurchase(): Promise<void> {
+    await this.finishButton.click();
+  }
+
+  // Cancel checkout
+  async cancelCheckout(): Promise<void> {
+    await this.cancelButton.click();
+  }
+
+  // Return to inventory after purchase
+  async returnToProducts(): Promise<void> {
+    await this.backToProductsButton.click();
   }
 }

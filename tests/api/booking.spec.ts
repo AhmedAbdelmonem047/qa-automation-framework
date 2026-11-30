@@ -1,82 +1,18 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../../fixtures";
 
-import {
-  ApiClient,
-  type Booking,
-  type AuthCredentials,
-} from "../../utils/api-client";
+import { ApiClient, type Booking } from "../../utils/api-client";
 
 import { createBooking, getBookingId } from "../helpers/booking.helper";
 
-import {
-  AuthTokenResponseSchema,
-  BookingSchema,
-} from "../../utils/schemas/booking.schema";
-
-const apiBaseURL = process.env.API_BASE_URL;
-
-if (!apiBaseURL) {
-  throw new Error("API_BASE_URL is missing. Check your root .env file.");
-}
-
-const apiUsername = process.env.API_USERNAME;
-const apiPassword = process.env.API_PASSWORD;
-
-if (!apiUsername || !apiPassword) {
-  throw new Error("API_USERNAME or API_PASSWORD is missing from .env.");
-}
-
-const credentials: AuthCredentials = {
-  username: apiUsername,
-  password: apiPassword,
-};
-
-test.use({
-  baseURL: apiBaseURL,
-});
-
-// Reusable booking test data
-function createBookingData(): Booking {
-  return {
-    firstname: "Test",
-    lastname: "Tester",
-    totalprice: 150,
-    depositpaid: true,
-    bookingdates: {
-      checkin: "2026-12-10",
-      checkout: "2026-12-15",
-    },
-    additionalneeds: "Breakfast",
-  };
-}
+import { BookingSchema } from "../../utils/schemas/booking.schema";
 
 test.describe("Restful Booker API - Booking", () => {
   // Track bookings created by each individual test.
   let bookingIdsToCleanup: number[] = [];
-  let authToken: string | undefined;
 
   test.beforeEach(() => {
     bookingIdsToCleanup = [];
-    authToken = undefined;
   });
-
-  // Generate and reuse an authentication token within a test.
-
-  async function getAuthToken(api: ApiClient): Promise<string> {
-    if (authToken) {
-      return authToken;
-    }
-
-    const response = await api.createToken(credentials);
-
-    expect(response.status()).toBe(200);
-
-    const responseBody = AuthTokenResponseSchema.parse(await response.json());
-
-    authToken = responseBody.token;
-
-    return authToken;
-  }
 
   // Create a booking and immediately register its ID for cleanup.
   async function createAndTrackBooking(api: ApiClient, booking: Booking) {
@@ -115,13 +51,13 @@ test.describe("Restful Booker API - Booking", () => {
   }
 
   // Automatically delete test-created bookings after every test.
-  test.afterEach(async ({ request }) => {
+  test.afterEach(async ({ authenticatedApiContext, authenticatedUser }) => {
     if (bookingIdsToCleanup.length === 0) {
       return;
     }
 
-    const api = new ApiClient(request);
-    const token = await getAuthToken(api);
+    const api = new ApiClient(authenticatedApiContext);
+    const token = authenticatedUser.token;
 
     const cleanupFailures: string[] = [];
 
@@ -130,7 +66,7 @@ test.describe("Restful Booker API - Booking", () => {
 
     for (const bookingId of bookingIds) {
       try {
-        const deleteResponse = await api.deleteBooking(bookingId, token);
+        const deleteResponse = await api.deleteBooking(bookingId);
 
         if (deleteResponse.status() !== 201) {
           cleanupFailures.push(
@@ -164,8 +100,8 @@ test.describe("Restful Booker API - Booking", () => {
   });
 
   // Health check
-  test("Health check returns 201 Created", async ({ request }) => {
-    const api = new ApiClient(request);
+  test("Health check returns 201 Created", async ({ apiContext }) => {
+    const api = new ApiClient(apiContext);
 
     const response = await api.healthCheck();
 
@@ -174,9 +110,9 @@ test.describe("Restful Booker API - Booking", () => {
   });
 
   // Booking creation
-  test("Create booking successfully", async ({ request }) => {
-    const api = new ApiClient(request);
-    const bookingData = createBookingData();
+  test("Create booking successfully", async ({ apiContext, testData }) => {
+    const api = new ApiClient(apiContext);
+    const bookingData = testData.createBooking();
 
     const { response, responseBody } = await createAndTrackBooking(
       api,
@@ -190,10 +126,13 @@ test.describe("Restful Booker API - Booking", () => {
   });
 
   // Booking retrieval
-  test("Retrieve booking by ID successfully", async ({ request }) => {
-    const api = new ApiClient(request);
+  test("Retrieve booking by ID successfully", async ({
+    apiContext,
+    testData,
+  }) => {
+    const api = new ApiClient(apiContext);
 
-    const bookingData = createBookingData();
+    const bookingData = testData.createBooking();
     const bookingId = await createTestBooking(api, bookingData);
 
     const response = await api.getBooking(bookingId);
@@ -207,14 +146,16 @@ test.describe("Restful Booker API - Booking", () => {
 
   // Authenticated booking update
   test("Update booking successfully with authentication", async ({
-    request,
+    apiContext,
+    authenticatedApiContext,
+    authenticatedUser,
+    testData,
   }) => {
-    const api = new ApiClient(request);
+    const api = new ApiClient(apiContext);
+    const authenticatedApi = new ApiClient(authenticatedApiContext);
 
-    const originalBooking = createBookingData();
+    const originalBooking = testData.createBooking();
     const bookingId = await createTestBooking(api, originalBooking);
-
-    const token = await getAuthToken(api);
 
     const updatedBooking: Booking = {
       ...originalBooking,
@@ -229,10 +170,9 @@ test.describe("Restful Booker API - Booking", () => {
       additionalneeds: "Late checkout",
     };
 
-    const updateResponse = await api.updateBooking(
+    const updateResponse = await authenticatedApi.updateBooking(
       bookingId,
       updatedBooking,
-      token,
     );
 
     expect(updateResponse.status()).toBe(200);
@@ -255,19 +195,20 @@ test.describe("Restful Booker API - Booking", () => {
 
   // Booking deletion
   test("Delete booking successfully with authentication", async ({
-    request,
+    apiContext,
+    authenticatedApiContext,
+    authenticatedUser,
+    testData,
   }) => {
-    const api = new ApiClient(request);
+    const api = new ApiClient(apiContext);
+    const authenticatedApi = new ApiClient(authenticatedApiContext);
 
     // Arrange: Create a booking.
-    const bookingData = createBookingData();
+    const bookingData = testData.createBooking();
     const bookingId = await createTestBooking(api, bookingData);
 
-    // Arrange: Authenticate.
-    const token = await getAuthToken(api);
-
     // Act: Delete the booking.
-    const deleteResponse = await api.deleteBooking(bookingId, token);
+    const deleteResponse = await authenticatedApi.deleteBooking(bookingId);
 
     // Assert: Successful deletion.
     expect(deleteResponse.status()).toBe(201);
@@ -284,23 +225,14 @@ test.describe("Restful Booker API - Booking", () => {
   // Negative scenarios
   test.describe("Negative scenarios", () => {
     test("Reject booking creation when a required field is missing", async ({
-      request,
+      apiContext,
+      testData,
     }) => {
       test.fail(true, "Known API validation limitation");
 
-      const incompleteBooking = {
-        firstname: "Missing",
-        // lastname intentionally omitted
-        totalprice: 150,
-        depositpaid: true,
-        bookingdates: {
-          checkin: "2027-01-01",
-          checkout: "2027-01-05",
-        },
-        additionalneeds: "Breakfast",
-      };
+      const incompleteBooking = testData.createBookingMissingLastName();
 
-      const response = await request.post("/booking", {
+      const response = await apiContext.post("/booking", {
         data: incompleteBooking,
       });
 
@@ -318,23 +250,14 @@ test.describe("Restful Booker API - Booking", () => {
     });
 
     test("Reject booking creation with an invalid data type", async ({
-      request,
+      apiContext,
+      testData,
     }) => {
       test.fail(true, "Known API validation limitation");
 
-      const invalidBooking = {
-        firstname: "Invalid",
-        lastname: "Price",
-        totalprice: "not-a-number",
-        depositpaid: true,
-        bookingdates: {
-          checkin: "2027-01-01",
-          checkout: "2027-01-05",
-        },
-        additionalneeds: "Breakfast",
-      };
+      const invalidBooking = testData.createBookingWithInvalidTotalPrice();
 
-      const response = await request.post("/booking", {
+      const response = await apiContext.post("/booking", {
         data: invalidBooking,
       });
 
@@ -352,16 +275,17 @@ test.describe("Restful Booker API - Booking", () => {
     });
 
     test("Reject booking update without authentication", async ({
-      request,
+      apiContext,
+      testData,
     }) => {
-      const api = new ApiClient(request);
+      const api = new ApiClient(apiContext);
 
       // Arrange: Create and track a valid booking.
-      const bookingData = createBookingData();
+      const bookingData = testData.createBooking();
       const bookingId = await createTestBooking(api, bookingData);
 
       // Act: Attempt update without authentication.
-      const response = await request.put(`/booking/${bookingId}`, {
+      const response = await apiContext.put(`/booking/${bookingId}`, {
         data: {
           ...bookingData,
           firstname: "Unauthorized",
@@ -384,16 +308,17 @@ test.describe("Restful Booker API - Booking", () => {
     });
 
     test("Reject booking deletion with an invalid token", async ({
-      request,
+      apiContext,
+      testData,
     }) => {
-      const api = new ApiClient(request);
+      const api = new ApiClient(apiContext);
 
       // Arrange: Create and track a valid booking.
-      const bookingData = createBookingData();
+      const bookingData = testData.createBooking();
       const bookingId = await createTestBooking(api, bookingData);
 
       // Act: Attempt deletion with an invalid authentication token.
-      const response = await request.delete(`/booking/${bookingId}`, {
+      const response = await apiContext.delete(`/booking/${bookingId}`, {
         headers: {
           Cookie: "token=invalid-token",
         },

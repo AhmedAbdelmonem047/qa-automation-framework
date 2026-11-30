@@ -2,7 +2,6 @@ import type { APIResponse } from "@playwright/test";
 import type {
   ApiClient,
   Booking,
-  CreateBookingResponse,
 } from "../../utils/api-client";
 import {
   CreateBookingResponseSchema,

@@ -4,48 +4,68 @@ export interface CheckoutCustomer {
   postalCode: string;
 }
 
+export interface CheckoutProduct {
+  name: string;
+  price: number;
+}
+
 export interface CheckoutValidationScenario {
   name: string;
   customer: CheckoutCustomer;
   expectedError: string;
 }
 
-export const checkoutTestData = {
-  validCustomer: {
-    firstName: "Test",
-    lastName: "User",
-    postalCode: "12345",
-  },
+export interface CheckoutTestData {
+  validCustomer: CheckoutCustomer;
+  selectedProduct: CheckoutProduct;
+  taxRate: number;
+  validationScenarios: CheckoutValidationScenario[];
+}
+
+// Default customer information
+const defaultCustomer: CheckoutCustomer = {
+  firstName: "Test",
+  lastName: "User",
+  postalCode: "12345",
+};
+
+// Factory for creating checkout customers with optional overrides
+export function createCheckoutCustomer(
+  overrides: Partial<CheckoutCustomer> = {},
+): CheckoutCustomer {
+  return {
+    ...defaultCustomer,
+    ...overrides,
+  };
+}
+
+// Shared checkout test data
+export const checkoutTestData: CheckoutTestData = {
+  validCustomer: createCheckoutCustomer(),
 
   validationScenarios: [
     {
       name: "missing first name",
-      customer: {
+      customer: createCheckoutCustomer({
         firstName: "",
-        lastName: "User",
-        postalCode: "12345",
-      },
+      }),
       expectedError: "Error: First Name is required",
     },
     {
       name: "missing last name",
-      customer: {
-        firstName: "Test",
+      customer: createCheckoutCustomer({
         lastName: "",
-        postalCode: "12345",
-      },
+      }),
       expectedError: "Error: Last Name is required",
     },
     {
       name: "missing postal code",
-      customer: {
-        firstName: "Test",
-        lastName: "User",
+      customer: createCheckoutCustomer({
         postalCode: "",
-      },
+      }),
       expectedError: "Error: Postal Code is required",
     },
-  ] satisfies CheckoutValidationScenario[],
+  ],
 
   selectedProduct: {
     name: "Sauce Labs Backpack",
