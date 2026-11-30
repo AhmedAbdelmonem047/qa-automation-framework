@@ -1,5 +1,6 @@
 import { test as setup, expect } from "@playwright/test";
 import path from "node:path";
+import fs from "node:fs/promises";
 
 const authFile = path.resolve("playwright/.auth/user.json");
 
@@ -22,6 +23,11 @@ setup("authenticate with SauceDemo", async ({ page }) => {
 
   // Verify that authentication succeeded.
   await expect(page).toHaveURL(/inventory\.html/);
+
+  // Create the authentication directory if it doesn't exist.
+  await fs.mkdir(path.dirname(authFile), {
+    recursive: true,
+  });
 
   // Save cookies and local storage.
   await page.context().storageState({ path: authFile });

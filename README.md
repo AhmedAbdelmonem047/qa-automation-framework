@@ -20,49 +20,58 @@ The UI and API suites are intentionally independent. They do not share applicati
 - Authentication tests, including negative cases and browser-context session isolation.
 - Inventory visibility, product information, and sorting tests.
 - Shopping-cart add/remove, contents, badge, empty-state, and navigation-persistence tests.
-- End-to-end purchase and checkout required-field validation tests.
+- End-to-end product selection, cart, and checkout exercises.
+- Checkout success, order-summary, required-field validation, and completion checks.
+- Network response interception tests for successful and failed product-image responses.
 - Centralized typed checkout test data.
 - Playwright HTML test reporting.
 
 ### Implemented API automation
 
 - REST API tests for Restful Booker using Playwright's API request context.
+- Dedicated API project, separate from the Chromium, Firefox, and WebKit projects.
+- Custom Playwright fixtures for unauthenticated API contexts, authentication, and authenticated API contexts.
 - Centralized API operations through `ApiClient`.
 - Booking creation, retrieval, authenticated update, and deletion.
 - Negative scenarios for missing required fields, invalid data types, and unauthorized requests.
 - Runtime response validation using Zod schemas.
-- Reusable booking creation and booking-ID helpers.
+- Reusable booking creation, booking data factories, and booking-ID helpers.
 - Per-test booking tracking and automatic cleanup.
 - Environment-based API URL and authentication credentials.
 
-The API implementation is documented in [`docs/api-testing.md`](docs/api-testing.md). Run the API suite before recording a new execution result; this README does not claim a current API pass count.
+### Shared setup and test data
 
-### Completed UI coverage and refactoring
+- `fixtures/` contains custom Playwright fixtures and reusable booking data factories.
+- `test-data/checkout-data.ts` contains typed checkout customer data and validation scenarios.
+- `tests/auth.setup.ts` authenticates with SauceDemo, creates the authentication-state directory when needed, and saves the browser state to `playwright/.auth/user.json`.
+- Browser projects depend on the setup project and load the generated authentication state. API tests run independently and do not require a browser session.
 
-The completed UI work includes reviewing page-object selectors and preferring accessible user-facing locators where appropriate; implementing end-to-end product selection, cart, and checkout exercises; adding exact product, price, cart-count, order-summary, calculation, and confirmation assertions; adding negative checkout and empty-cart scenarios; documenting unavailable-product coverage as not applicable because the practice application exposes no reliable stock state; and removing duplicated product-locator definitions.
+### Postman
 
-The latest recorded Chromium/Firefox verification reported **102 tests passed and 0 failed**. Individual per-browser counts and the execution date were not supplied, so this README does not assign a split or date to that result.
+Postman collection and environment exports are maintained in the `postman/` directory. Newman execution is not currently part of the automated Playwright workflow.
+
+### Latest full-suite verification
+
+The latest recorded full run, on **November 30, 2026**, reported **118 passed**. The run included the setup project, the dedicated API project, and all three browser projects. See [Test Execution Results](#test-execution-results) for the breakdown and the expected-failure note for two API validation scenarios.
 
 ### Planned extensions
 
-- Postman collections and Newman execution.
-- Additional API coverage and reusable fixtures as the framework evolves.
+- Newman execution for the exported Postman collection.
+- Additional API scenarios and broader response validation where useful.
 - Expanded reporting and test observability.
 
-Planned items are not part of the current tested coverage.
+Planned items are not part of the current automated coverage.
 
 ## Tested Applications
 
-| Application                                            | Type                      | Current status                                                     |
-| ------------------------------------------------------ | ------------------------- | ------------------------------------------------------------------ |
-| [SauceDemo](https://www.saucedemo.com)                 | E-commerce web UI         | UI automation implemented                                          |
-| [Restful Booker](https://restful-booker.herokuapp.com) | REST API practice service | API automation implemented; latest execution result to be recorded |
+| Application                                            | Type                      | Current status                                                         |
+| ------------------------------------------------------ | ------------------------- | ---------------------------------------------------------------------- |
+| [SauceDemo](https://www.saucedemo.com)                 | E-commerce web UI         | UI automation implemented                                              |
+| [Restful Booker](https://restful-booker.herokuapp.com) | REST API practice service | API automation implemented; included in the November 30 full-suite run |
 
 The two applications are separate test targets. SauceDemo is used for browser-based UI workflows; Restful Booker is used for direct API testing.
 
 ## Test Coverage
-
-The November 18, 2026 historical UI baseline contained 30 distinct test cases and 90 successful executions across Chromium, Firefox, and WebKit. The later Chromium/Firefox verification is recorded separately below.
 
 ### Authentication — `tests/ui/auth.spec.ts`
 
@@ -111,8 +120,6 @@ The November 18, 2026 historical UI baseline contained 30 distinct test cases an
 
 ### End-to-End Checkout Exercises — `tests/checkout/product-checkout.spec.ts`
 
-A separate end-to-end exercise spec complements the existing UI suites. The exercised scenarios are:
-
 - Add multiple products and verify exact cart product names, prices, and badge count.
 - Remove a selected product and verify the remaining product, price, and cart count.
 - Navigate back to inventory and confirm that the remaining cart state persists.
@@ -121,7 +128,10 @@ A separate end-to-end exercise spec complements the existing UI suites. The exer
 - Verify and document empty-cart checkout behavior as an application-behavior investigation, not as a desired business rule. The test checks the zero-value summary and stops before order submission.
 - Record unavailable-product testing as N/A because the practice application does not expose a reliable out-of-stock or availability state.
 
-**Implementation and verification status: Completed.** The end-to-end test scenarios and assertions were implemented, the shared product-locator refactor was completed and committed, and the Chromium/Firefox validation reported 102 passed with 0 failures. This is a separate, later verification result and is not added to the November 18 historical baseline.
+### Network Mocking — `tests/ui/network-mocking.spec.ts`
+
+- Successfully load a product image using a mocked network response.
+- Handle a failed product-image response.
 
 ### REST API — `tests/api/booking.spec.ts`
 
@@ -137,25 +147,24 @@ A separate end-to-end exercise spec complements the existing UI suites. The exer
 - Validate authentication, booking, and booking-creation responses with Zod.
 - Track test-created booking IDs and clean them up after each test.
 
-**Known API validation limitations:** The missing-field and invalid-data tests use Playwright's expected-failure annotation to document observed validation weaknesses in the practice API. They are not evidence that the API correctly rejects those requests. Review the annotations when the API behavior changes.
+**Known API validation limitations:** The missing-field and invalid-data tests use Playwright's expected-failure annotation to document observed validation weaknesses in the practice API. They are not evidence that the API correctly rejects those requests. The latest full run treated these two expected failures as expected outcomes; review the annotations if the service behavior changes.
 
-## UI Execution Results
+## Test Execution Results
 
-### Latest Chromium/Firefox Verification
+### Full-suite run — November 30, 2026
 
-The latest recorded validation reported the following result for the Chromium and Firefox UI suites:
+The latest supplied full-suite execution ran **118 tests** across the setup, API, Chromium, Firefox, and WebKit projects. Playwright's final summary reported **118 passed**.
 
-| Item                     |            Result |
-| ------------------------ | ----------------: |
-| Tests reported           |               102 |
-| Passed                   |               102 |
-| Failed                   |                 0 |
-| Pass rate                |              100% |
-| Browser projects         | Chromium, Firefox |
-| Per-browser result split |      Not supplied |
-| Execution date           |      Not supplied |
+| Project   | Executions | Result                                                                                 |
+| --------- | ---------: | -------------------------------------------------------------------------------------- |
+| Setup     |          1 | Passed                                                                                 |
+| API       |          9 | Passed in Playwright's final summary; includes 2 expected-failure validation scenarios |
+| Chromium  |         36 | Passed                                                                                 |
+| Firefox   |         36 | Passed                                                                                 |
+| WebKit    |         36 | Passed                                                                                 |
+| **Total** |    **118** | **118 passed**                                                                         |
 
-All 102 reported tests passed. The per-browser breakdown and execution date were not provided, so they are intentionally not inferred.
+The two API validation scenarios are deliberately annotated with `test.fail(true, ...)` because the practice API's validation behavior is a known limitation. Their expected-failure status should not be interpreted as proof that the API correctly rejects invalid payloads.
 
 ### Historical three-browser baseline — November 18, 2026
 
@@ -169,32 +178,38 @@ The earlier recorded regression run covered 30 distinct UI test cases across Chr
 | Failed              |      0 |
 | Pass rate           |   100% |
 
-This historical run is retained as a separate baseline and is not combined with the later Chromium/Firefox result.
+This historical run is retained as a separate baseline and is not combined with the November 30 full-suite result.
 
-No API execution count is recorded in this README. Add API results only after running the suite and reviewing the report, including its expected-failure results and cleanup outcome.
-
-See [`docs/test-execution-report.md`](docs/test-execution-report.md) for checkout coverage, the historical WebKit investigations, and UI execution details. See [`docs/api-testing.md`](docs/api-testing.md) for API setup and execution instructions.
+See [`docs/test-execution-report.md`](docs/test-execution-report.md) for UI regression details and cross-browser findings. See [`docs/api-testing.md`](docs/api-testing.md) for API setup, execution, and validation notes.
 
 ## Repository Structure
 
-The main project files are organized as follows. Keep this tree synchronized with the actual repository as files are added or moved.
+The main project files are organized as follows. Some generated files and local-only files (such as `.env`, authentication state, test results, and reports) are intentionally excluded.
 
 ```text
 qa-automation-framework/
 ├── .github/
-│   └── workflows/          # GitHub Actions workflow(s)
+│   └── workflows/              # GitHub Actions workflow(s)
 ├── docs/
 │   ├── api-testing.md
 │   ├── test-plan.md
 │   └── test-execution-report.md
+├── fixtures/
+│   ├── index.ts                # Custom Playwright fixtures
+│   └── booking-data.ts         # Booking data types and factories
 ├── pages/
 │   ├── LoginPage.ts
 │   ├── InventoryPage.ts
 │   ├── CartPage.ts
 │   └── CheckoutPage.ts
+├── postman/
+│   ├── README.md
+│   ├── collections/
+│   └── environment/
 ├── test-data/
 │   └── checkout-data.ts
 ├── tests/
+│   ├── auth.setup.ts
 │   ├── api/
 │   │   └── booking.spec.ts
 │   ├── checkout/
@@ -205,7 +220,8 @@ qa-automation-framework/
 │       ├── auth.spec.ts
 │       ├── inventory.spec.ts
 │       ├── cart.spec.ts
-│       └── checkout.spec.ts
+│       ├── checkout.spec.ts
+│       └── network-mocking.spec.ts
 ├── utils/
 │   ├── api-client.ts
 │   └── schemas/
@@ -218,18 +234,18 @@ qa-automation-framework/
 └── README.md
 ```
 
-The local `.env` file is intentionally excluded from the repository and is not shown in the tree.
+The local `.env` file and generated `playwright/.auth/user.json` file are intentionally excluded from the repository.
 
 ## Prerequisites
 
-1. **Node.js** — use a version supported by the installed Playwright version.
+1. **Node.js** — use a version supported by the Playwright version installed in `package-lock.json`.
 2. **npm** — included with Node.js.
 3. **Git** — to clone the repository and manage changes.
 4. **Visual Studio Code** or another TypeScript editor (recommended).
 
-Internet access is required to reach SauceDemo and Restful Booker and to install the Playwright browsers.
+Internet access is required to install dependencies and browsers and to reach SauceDemo and Restful Booker.
 
-## Installation
+## Installation and Environment Setup
 
 ### 1. Clone the repository
 
@@ -240,47 +256,112 @@ cd qa-automation-framework
 
 Replace `<YOUR_GITHUB_REPOSITORY_URL>` with the repository's actual URL.
 
-### 2. Install dependencies
+### 2. Install dependencies from the lockfile
 
 ```bash
 npm ci
 ```
 
-`npm ci` installs the dependency versions recorded in `package-lock.json`.
+`npm ci` performs a clean dependency installation using the exact dependency versions recorded in `package-lock.json`.
 
-### 3. Install Playwright browsers
+### 3. Install the Playwright browsers
 
 ```bash
-npx playwright install
+npx playwright install chromium firefox webkit
 ```
 
 On Linux machines or CI runners, install browser system dependencies as well:
 
 ```bash
-npx playwright install --with-deps
+npx playwright install --with-deps chromium firefox webkit
 ```
 
-### 4. Configure API environment variables
+### 4. Create your local environment file
 
-Copy `.env.example` to `.env` in the project root and provide the required Restful Booker credentials:
+Copy `.env.example` to `.env` in the project root.
+
+**Windows PowerShell:**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+**macOS / Linux:**
+
+```bash
+cp .env.example .env
+```
+
+### 5. Configure environment variables
+
+Update `.env` with your local values:
 
 ```env
+# SauceDemo
+BASE_URL=https://www.saucedemo.com
+SAUCEDEMO_USERNAME=your_saucedemo_username
+SAUCEDEMO_PASSWORD=your_saucedemo_password
+
+# Restful Booker API
 API_BASE_URL=https://restful-booker.herokuapp.com
-API_USERNAME=your_username
-API_PASSWORD=your_password
+API_USERNAME=your_api_username
+API_PASSWORD=your_api_password
 ```
 
-Do not commit `.env` or real credentials. See [`docs/api-testing.md`](docs/api-testing.md) for details.
+`BASE_URL` defaults to `https://www.saucedemo.com` in the Playwright configuration, but it can be overridden through the environment. The SauceDemo credentials are read by `tests/auth.setup.ts`. The API URL and credentials are read by the API fixtures.
+
+Do not commit `.env`, real credentials, or generated authentication state. The `.env.example` file should contain only placeholders and non-secret defaults.
+
+### 6. Authentication state
+
+The Playwright `setup` project runs `tests/auth.setup.ts` before the browser projects. It logs in to SauceDemo, creates the `playwright/.auth/` directory if it does not exist, and saves the storage state to:
+
+```text
+playwright/.auth/user.json
+```
+
+The Chromium, Firefox, and WebKit projects load this state. The file is generated locally; it should not be committed or copied from another machine. API tests run in their own project and do not depend on SauceDemo browser authentication.
+
+## Clean-Environment Verification
+
+To verify the project from a fresh checkout, follow the clone, `.env` setup, `npm ci`, and Playwright browser installation steps above, then run:
+
+```bash
+npx playwright test --list
+npx playwright test
+```
+
+The first command confirms that Playwright discovers the configured tests. The second runs the setup, API, Chromium, Firefox, and WebKit projects. The authentication state is generated by the setup project during execution; it does not need to exist in the clone beforehand.
 
 ## Running the Tests
 
-Run the complete Playwright test suite across all configured projects:
+Run the complete suite:
 
 ```bash
 npx playwright test
 ```
 
-Run the UI tests:
+Run only the API project:
+
+```bash
+npx playwright test --project=api
+```
+
+Run a browser project:
+
+```bash
+npx playwright test --project=chromium
+npx playwright test --project=firefox
+npx playwright test --project=webkit
+```
+
+Run the setup project by itself to generate SauceDemo authentication state:
+
+```bash
+npx playwright test --project=setup
+```
+
+Run the UI test directory:
 
 ```bash
 npx playwright test tests/ui
@@ -290,13 +371,6 @@ Run the end-to-end checkout exercise spec:
 
 ```bash
 npx playwright test tests/checkout/product-checkout.spec.ts
-```
-
-Run the checkout exercises in Chromium and Firefox separately:
-
-```bash
-npx playwright test tests/checkout/product-checkout.spec.ts --project=chromium
-npx playwright test tests/checkout/product-checkout.spec.ts --project=firefox
 ```
 
 Run an individual UI suite:
@@ -313,24 +387,15 @@ npx playwright test tests/ui/cart.spec.ts
 
 # Checkout
 npx playwright test tests/ui/checkout.spec.ts
+
+# Network mocking
+npx playwright test tests/ui/network-mocking.spec.ts
 ```
 
-Run the API suite:
+Run the API spec directly (it is assigned to the dedicated API project):
 
 ```bash
-npx playwright test tests/api
-```
-
-Run only the booking API tests:
-
-```bash
-npx playwright test tests/api/booking.spec.ts
-```
-
-Run the API suite with the list reporter:
-
-```bash
-npx playwright test tests/api --reporter=list
+npx playwright test tests/api/booking.spec.ts --project=api
 ```
 
 Check TypeScript compilation:
@@ -339,27 +404,20 @@ Check TypeScript compilation:
 npx tsc --noEmit
 ```
 
-Run the suite in one browser project:
+List discovered tests without executing them:
 
 ```bash
-npx playwright test --project=chromium
-npx playwright test --project=firefox
-npx playwright test --project=webkit
+npx playwright test --list
 ```
 
-Run UI tests with a visible browser window:
+Run tests with a visible browser window or in interactive UI mode:
 
 ```bash
 npx playwright test --headed
-```
-
-Open Playwright's interactive UI mode:
-
-```bash
 npx playwright test --ui
 ```
 
-The browser project names are configured in `playwright.config.ts`. The API suite uses Playwright's API request context and does not require launching a browser.
+The `api` project uses Playwright's API request context and is configured separately from the browser projects. It does not launch Chromium, Firefox, or WebKit.
 
 ## Viewing the Playwright Report
 
@@ -375,32 +433,38 @@ If a trace was generated for a failed test, open it with:
 npx playwright show-trace <PATH_TO_TRACE_ZIP>
 ```
 
-Replace the placeholder with the actual trace path shown in the test output or report. Screenshots, videos, and traces are available only when enabled in the Playwright configuration and produced for that run.
+Replace the placeholder with the actual trace path shown in the test output or report. Screenshots and traces are available according to the Playwright configuration and the artifacts produced for that run.
 
 ## Page Object Model
 
-The UI tests keep page-specific locators and reusable interactions in the `pages/` directory:
+The UI tests keep page-specific locators and reusable UI interactions in the `pages/` directory:
 
 - `LoginPage.ts` — login-page locators, navigation, and authentication interaction.
 - `InventoryPage.ts` — inventory and product locators, product information, sorting, and add/remove-cart actions.
 - `CartPage.ts` — cart navigation, cart contents, product removal, and checkout navigation.
-- `CheckoutPage.ts` — customer information, order overview, and completion-page locators.
+- `CheckoutPage.ts` — customer information, order overview, and completion-page locators and interactions.
 
-Assertions and test scenarios belong in the `tests/ui/` and `tests/checkout/` specifications. Page objects provide reusable locators and interactions. The selector strategy prioritizes accessible user-facing locators (`getByRole()`, `getByLabel()`, `getByText()`, and `getByPlaceholder()`) where suitable, while retaining stable `data-test` and structural selectors for elements that do not have a useful semantic locator.
+Assertions and test scenarios belong in the `tests/ui/` and `tests/checkout/` specifications. Page objects encapsulate UI-specific locators and interactions; they do not contain API requests or test assertions. The selector strategy prioritizes accessible user-facing locators (`getByRole()`, `getByLabel()`, `getByText()`, and `getByPlaceholder()`) where suitable, while retaining stable `data-test` and structural selectors for elements that do not have a useful semantic locator.
 
 ## API Test Architecture
 
-The API suite uses `ApiClient` for endpoint operations, booking helpers for reusable creation and ID extraction, and Zod schemas for runtime response validation. Test-specific booking tracking, assertions, and cleanup remain in the API test suite.
+The API suite uses custom Playwright fixtures in `fixtures/index.ts` to provide unauthenticated and authenticated API request contexts. `ApiClient` contains endpoint operations, booking helpers provide reusable API workflows such as booking creation and ID extraction, and Zod schemas provide runtime response validation. Test-specific scenarios, assertions, booking tracking, and cleanup remain in the API test suite.
+
+Booking data factories are maintained in `fixtures/booking-data.ts`. Checkout customer data and validation scenarios are maintained separately in `test-data/checkout-data.ts`. The two test applications use separate data and do not share test records.
 
 API environment configuration, authentication handling, response schemas, cleanup behavior, and CI requirements are documented in [`docs/api-testing.md`](docs/api-testing.md).
 
 ## Test Data and Isolation
 
-Non-secret checkout inputs and validation scenarios are centralized in `test-data/checkout-data.ts`. UI tests import this data instead of duplicating customer details and expected validation messages in individual test cases.
+Non-secret checkout inputs and validation scenarios are centralized in `test-data/checkout-data.ts`. Booking payloads are created through the reusable factories in `fixtures/booking-data.ts`.
 
-Playwright's built-in `page` fixture provides an isolated browser context for each UI test by default. Authentication, inventory, cart, and checkout tests establish their own required login state rather than depending on another test's execution. The authentication suite also verifies that separate browser contexts do not share authenticated sessions.
+Playwright's built-in `page` fixture provides an isolated browser context for each UI test by default. Browser projects load the authentication state generated by the setup project. Authentication tests cover invalid credentials and separate browser-context session isolation.
 
-API tests create their own booking records and track their identifiers for cleanup. API test data is independent of SauceDemo UI test data.
+API tests use their own request contexts, create their own booking records, and track identifiers for cleanup. API test data is independent of SauceDemo UI test data.
+
+## Postman Resources
+
+Postman collection and environment exports, along with usage notes, are maintained in `postman/`. Newman execution is not currently configured as part of the automated test workflow.
 
 ## Test Documentation
 
@@ -410,28 +474,30 @@ API tests create their own booking records and track their identifiers for clean
 
 ## Continuous Integration
 
-The repository includes a GitHub Actions workflow for Playwright test execution. The workflow needs the API environment variables to run the API tests. Configure these repository secrets in GitHub Actions:
+The GitHub Actions workflow must provide the same environment variables required by the local test run. Configure the following repository secrets or variables and map them explicitly into the workflow job or test step:
 
-- `API_BASE_URL`
-- `API_USERNAME`
-- `API_PASSWORD`
+| Variable             | Purpose                                                      | Suggested GitHub setting          |
+| -------------------- | ------------------------------------------------------------ | --------------------------------- |
+| `SAUCEDEMO_USERNAME` | SauceDemo setup login                                        | Secret                            |
+| `SAUCEDEMO_PASSWORD` | SauceDemo setup password                                     | Secret                            |
+| `API_BASE_URL`       | Restful Booker API base URL                                  | Variable (or secret if preferred) |
+| `API_USERNAME`       | Restful Booker authentication username                       | Secret                            |
+| `API_PASSWORD`       | Restful Booker authentication password                       | Secret                            |
+| `BASE_URL`           | SauceDemo base URL override; optional when using the default | Variable                          |
 
-The workflow must explicitly map the secrets into the test job or step environment. Repository secrets are not automatically exposed to a workflow. Do not commit `.env` or actual credentials.
+GitHub repository secrets and variables are not automatically exposed to a workflow. The workflow must map each required value into the test process environment. Do not commit `.env`, real credentials, or generated browser authentication state.
 
-A successful CI run should be recorded only after the workflow has completed successfully with the required secrets configured. This README does not claim that the latest API CI execution is passing.
+A successful local run does not establish that CI is passing. Record CI status only after the workflow has completed successfully with the required values configured.
 
 ## Known Limitations
 
-- UI automation currently focuses on SauceDemo authentication, inventory, shopping-cart, and checkout workflows.
+- UI automation currently focuses on SauceDemo authentication, inventory, shopping-cart, checkout, and product-image network behavior.
 - API automation targets Restful Booker; its test data is separate from SauceDemo.
-- The missing-field and invalid-data API scenarios document known validation limitations and are marked as expected failures until the API behavior is corrected.
-- Postman/Newman execution is not yet implemented.
-- The exact latest API execution count and result have not been recorded in this README.
+- The missing-field and invalid-data API scenarios document known validation limitations and are marked as expected failures until the practice API behavior changes.
+- Postman collection and environment exports are maintained in the repository, but Newman execution is not yet integrated into the automated workflow.
 - SauceDemo and Restful Booker are public practice services and may change or become temporarily unavailable.
 - The empty-cart scenario is covered as a behavior investigation; the test verifies the observed zero-item checkout summary without submitting an empty order.
 - Unavailable-product testing is documented as N/A because the standard practice application does not expose a reliable stock/availability state.
-- The November 18 three-browser UI baseline and the later Chromium/Firefox UI verification are separate runs with separate totals.
-- Browser coverage is limited to the configured and executed browser projects.
 - Passing tests demonstrate the tested scenarios under the recorded conditions; they do not prove that either application is defect-free.
 
 ## License
