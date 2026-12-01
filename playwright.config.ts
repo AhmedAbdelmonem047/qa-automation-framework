@@ -28,6 +28,8 @@ export default defineConfig({
     baseURL: process.env.BASE_URL ?? "https://www.saucedemo.com",
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
+    colorScheme: "light",
+    reducedMotion: "reduce",
   },
 
   projects: [
@@ -50,6 +52,8 @@ export default defineConfig({
       use: {
         ...devices["Desktop Chrome"],
         storageState: authFile,
+        viewport: { width: 1280, height: 720 },
+        deviceScaleFactor: 1,
       },
       dependencies: ["setup"],
       testIgnore: "**/api/**/*.spec.ts",
@@ -61,6 +65,8 @@ export default defineConfig({
       use: {
         ...devices["Desktop Firefox"],
         storageState: authFile,
+        viewport: { width: 1280, height: 720 },
+        deviceScaleFactor: 1,
       },
       dependencies: ["setup"],
       testIgnore: "**/api/**/*.spec.ts",
@@ -72,6 +78,8 @@ export default defineConfig({
       use: {
         ...devices["Desktop Safari"],
         storageState: authFile,
+        viewport: { width: 1280, height: 720 },
+        deviceScaleFactor: 1,
       },
       dependencies: ["setup"],
       testIgnore: "**/api/**/*.spec.ts",
