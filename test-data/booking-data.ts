@@ -20,7 +20,6 @@ export type BookingWithInvalidTotalPrice = Omit<BookingData, "totalprice"> & {
   totalprice: string;
 };
 
-// Default valid booking data
 const defaultBooking: BookingData = {
   firstname: "John",
   lastname: "Doe",
@@ -33,7 +32,6 @@ const defaultBooking: BookingData = {
   additionalneeds: "Breakfast",
 };
 
-// Factory for valid booking data with optional overrides
 export function createBookingData(
   overrides: BookingOverrides = {},
 ): BookingData {
@@ -49,7 +47,6 @@ export function createBookingData(
   };
 }
 
-// Factory for a booking with a missing required lastname
 export function createBookingMissingLastName(): BookingWithoutLastName {
   const booking = createBookingData();
 
@@ -62,7 +59,6 @@ export function createBookingMissingLastName(): BookingWithoutLastName {
   };
 }
 
-// Factory for a booking with an invalid totalprice type
 export function createBookingWithInvalidTotalPrice(): BookingWithInvalidTotalPrice {
   return {
     ...createBookingData(),

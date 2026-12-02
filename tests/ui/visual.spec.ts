@@ -1,88 +1,76 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../../fixtures";
+import { LoginPage } from "../../pages/LoginPage";
+import { InventoryPage } from "../../pages/InventoryPage";
 
 const screenshotOptions = {
   animations: "disabled",
   caret: "hide",
 } as const;
 
-// Login page: always start with an unauthenticated browser context.
-test.describe("Login page visual regression", () => {
-  test.use({
-    storageState: {
-      cookies: [],
-      origins: [],
-    },
-  });
-
+test.describe("Login page visual regression", { tag: "@regression" }, () => {
   test.skip(
     ({ browserName }) => browserName !== "chromium",
     "Visual comparisons run in Chromium only",
   );
 
-  test("login panel matches baseline", async ({ page }) => {
-    await page.goto("/");
+  test("login panel matches baseline", async ({
+    unauthenticatedPage: page,
+  }) => {
+    const loginPage = new LoginPage(page);
+    await loginPage.navigate();
 
-    const loginPanel = page.locator(".login_wrapper-inner");
+    await expect(loginPage.loginPanel).toBeVisible();
+    await expect(loginPage.logo).toHaveText("Swag Labs");
+    await expect(loginPage.usernameInput).toHaveValue("");
+    await expect(loginPage.passwordInput).toHaveValue("");
 
-    await expect(loginPanel).toBeVisible();
-    await expect(page.locator(".login_logo")).toHaveText("Swag Labs");
-    await expect(page.locator("#user-name")).toHaveValue("");
-    await expect(page.locator("#password")).toHaveValue("");
-
-    // Avoid capturing a hover state.
     await page.mouse.move(-1, -1);
-
-    await expect(loginPanel).toHaveScreenshot(
+    await expect(loginPage.loginPanel).toHaveScreenshot(
       "login-panel.png",
       screenshotOptions,
     );
   });
 });
 
-// Inventory page: reuse the existing authenticated storage state.
-test.describe("Inventory page visual regression", () => {
-  test.use({
-    storageState: "playwright/.auth/user.json",
-  });
+test.describe(
+  "Inventory page visual regression",
+  { tag: "@regression" },
+  () => {
+    test.skip(
+      ({ browserName }) => browserName !== "chromium",
+      "Visual comparisons run in Chromium only",
+    );
 
-  test.skip(
-    ({ browserName }) => browserName !== "chromium",
-    "Visual comparisons run in Chromium only",
-  );
+    test("inventory components match baseline", async ({
+      authenticatedPage: page,
+    }) => {
+      const inventoryPage = new InventoryPage(page);
+      await inventoryPage.navigate();
 
-  test("inventory components match baseline", async ({ page }) => {
-    await page.goto("/inventory.html");
+      await expect(page).toHaveURL(/\/inventory\.html$/);
+      await expect(inventoryPage.header).toBeVisible();
+      await expect(inventoryPage.productList).toBeVisible();
+      await expect(inventoryPage.pageTitle).toHaveText("Products");
+      await expect(inventoryPage.productItems).toHaveCount(6);
 
-    await expect(page).toHaveURL(/\/inventory\.html$/);
+      await inventoryPage.sortProducts("az");
 
-    const inventoryHeader = page.locator(".header_container");
-    const inventoryList = page.locator(".inventory_list");
+      await inventoryPage.productImages.evaluateAll(async (images) => {
+        await Promise.all(
+          images.map((image) => (image as HTMLImageElement).decode()),
+        );
+      });
 
-    await expect(inventoryHeader).toBeVisible();
-    await expect(inventoryList).toBeVisible();
-    await expect(page.locator(".title")).toHaveText("Products");
-    await expect(page.locator(".inventory_item")).toHaveCount(6);
+      await page.mouse.move(-1, -1);
 
-    // Explicitly restore the default product ordering.
-    await page.locator(".product_sort_container").selectOption("az");
-
-    // Ensure product images are decoded before capturing screenshots.
-    await inventoryList.locator("img").evaluateAll(async (images) => {
-      await Promise.all(
-        images.map((image) => (image as HTMLImageElement).decode()),
+      await expect(inventoryPage.header).toHaveScreenshot(
+        "inventory-header.png",
+        screenshotOptions,
+      );
+      await expect(inventoryPage.productList).toHaveScreenshot(
+        "inventory-list.png",
+        screenshotOptions,
       );
     });
-
-    await page.mouse.move(-1, -1);
-
-    await expect(inventoryHeader).toHaveScreenshot(
-      "inventory-header.png",
-      screenshotOptions,
-    );
-
-    await expect(inventoryList).toHaveScreenshot(
-      "inventory-list.png",
-      screenshotOptions,
-    );
-  });
-});
+  },
+);

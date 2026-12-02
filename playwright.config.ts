@@ -5,6 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
 import "dotenv/config";
 
 const authFile = path.resolve("playwright/.auth/user.json");
+const baseURL = process.env.BASE_URL?.trim() || "https://www.saucedemo.com";
 
 export default defineConfig({
   testDir: "./tests",
@@ -25,7 +26,7 @@ export default defineConfig({
   ],
 
   use: {
-    baseURL: process.env.BASE_URL ?? "https://www.saucedemo.com",
+    baseURL,
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
     colorScheme: "light",
@@ -33,20 +34,15 @@ export default defineConfig({
   },
 
   projects: [
-    // Authentication setup
     {
       name: "setup",
       testMatch: /auth\.setup\.ts/,
     },
-
-    // API tests: no browser authentication required
     {
       name: "api",
       testMatch: "**/api/**/*.spec.ts",
       workers: 1,
     },
-
-    // Chromium
     {
       name: "chromium",
       use: {
@@ -58,8 +54,6 @@ export default defineConfig({
       dependencies: ["setup"],
       testIgnore: "**/api/**/*.spec.ts",
     },
-
-    // Firefox
     {
       name: "firefox",
       use: {
@@ -71,8 +65,6 @@ export default defineConfig({
       dependencies: ["setup"],
       testIgnore: "**/api/**/*.spec.ts",
     },
-
-    // WebKit
     {
       name: "webkit",
       use: {

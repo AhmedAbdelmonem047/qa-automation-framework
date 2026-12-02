@@ -1,98 +1,83 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../../fixtures";
 import { InventoryPage } from "../../pages/InventoryPage";
 
-// Start an authenticated session for each test
-test.use({
-  storageState: "playwright/.auth/user.json",
-});
+test.describe("Inventory", { tag: "@regression" }, () => {
+  test.beforeEach(async ({ page }) => {
+    const inventoryPage = new InventoryPage(page);
+    await inventoryPage.navigate();
+  });
 
-test.beforeEach(async ({ page }) => {
-  const inventoryPage = new InventoryPage(page);
-  await inventoryPage.navigate();
-});
+  test("Inventory visibility", { tag: "@smoke" }, async ({ page }) => {
+    const inventoryPage = new InventoryPage(page);
+    await expect(inventoryPage.productList).toBeVisible();
+  });
 
-// Product list is visible and loaded
-test("Inventory visibility", async ({ page }) => {
-  const inventoryPage = new InventoryPage(page);
-  await expect(inventoryPage.productList).toBeVisible();
-});
+  test("Product count", async ({ page }) => {
+    const inventoryPage = new InventoryPage(page);
+    await expect(inventoryPage.productItems).toHaveCount(6);
+  });
 
-// Exactly 6 products are displayed
-test("Product count", async ({ page }) => {
-  const inventoryPage = new InventoryPage(page);
-  await expect(inventoryPage.productItems).toHaveCount(6);
-});
+  test("Product information", async ({ page }) => {
+    const inventoryPage = new InventoryPage(page);
+    const products = await inventoryPage.getAllProducts();
 
-// Every product has a non-empty name and price
-test("Product information", async ({ page }) => {
-  const inventoryPage = new InventoryPage(page);
-  const products = await inventoryPage.getAllProducts();
-  expect(products).toHaveLength(6);
-  for (const product of products) {
-    expect(product.name.trim()).not.toBe("");
-    expect(product.price.trim()).not.toBe("");
-  }
-});
+    expect(products).toHaveLength(6);
+    for (const product of products) {
+      expect(product.name.trim()).not.toBe("");
+      expect(product.price.trim()).not.toBe("");
+    }
+  });
 
-// Prices are sorted low to high
-test("Price ascending sorting", async ({ page }) => {
-  const inventoryPage = new InventoryPage(page);
-  await inventoryPage.sortProducts("lohi");
-  const prices = (await inventoryPage.getAllProductPrices()).map((price) =>
-    Number(price.replace("$", "")),
-  );
+  test("Price ascending sorting", async ({ page }) => {
+    const inventoryPage = new InventoryPage(page);
+    await inventoryPage.sortProducts("lohi");
 
-  expect(prices).toEqual([...prices].sort((a, b) => a - b));
-});
+    const prices = (await inventoryPage.getAllProductPrices()).map((price) =>
+      Number(price.replace("$", "")),
+    );
+    expect(prices).toEqual([...prices].sort((a, b) => a - b));
+  });
 
-// Prices are sorted high to low
-test("Price descending sorting", async ({ page }) => {
-  const inventoryPage = new InventoryPage(page);
-  await inventoryPage.sortProducts("hilo");
-  const prices = (await inventoryPage.getAllProductPrices()).map((price) =>
-    Number(price.replace("$", "")),
-  );
+  test("Price descending sorting", async ({ page }) => {
+    const inventoryPage = new InventoryPage(page);
+    await inventoryPage.sortProducts("hilo");
 
-  expect(prices).toEqual([...prices].sort((a, b) => b - a));
-});
+    const prices = (await inventoryPage.getAllProductPrices()).map((price) =>
+      Number(price.replace("$", "")),
+    );
+    expect(prices).toEqual([...prices].sort((a, b) => b - a));
+  });
 
-// Products are sorted A–Z
-test("Name ascending sorting", async ({ page }) => {
-  const inventoryPage = new InventoryPage(page);
-  await inventoryPage.sortProducts("az");
+  test("Name ascending sorting", async ({ page }) => {
+    const inventoryPage = new InventoryPage(page);
+    await inventoryPage.sortProducts("az");
 
-  const names = await inventoryPage.getAllProductNames();
-  const sortedNames = [...names].sort((a, b) => a.localeCompare(b));
+    const names = await inventoryPage.getAllProductNames();
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+  });
 
-  expect(names).toEqual(sortedNames);
-});
+  test("Name descending sorting", async ({ page }) => {
+    const inventoryPage = new InventoryPage(page);
+    await inventoryPage.sortProducts("za");
 
-// Products are sorted Z-A
-test("Name descending sorting", async ({ page }) => {
-  const inventoryPage = new InventoryPage(page);
-  await inventoryPage.sortProducts("za");
+    const names = await inventoryPage.getAllProductNames();
+    expect(names).toEqual([...names].sort((a, b) => b.localeCompare(a)));
+  });
 
-  const names = await inventoryPage.getAllProductNames();
-  const sortedNames = [...names].sort((a, b) => b.localeCompare(a));
+  test("Product information after sorting", async ({ page }) => {
+    const inventoryPage = new InventoryPage(page);
+    const originalProducts = await inventoryPage.getAllProducts();
 
-  expect(names).toEqual(sortedNames);
-});
+    await inventoryPage.sortProducts("lohi");
+    const sortedProducts = await inventoryPage.getAllProducts();
+    const originalPrices = new Map(
+      originalProducts.map(({ name, price }) => [name, price]),
+    );
 
-// Product names and prices remain correctly associated after sorting
-test("Product information after sorting", async ({ page }) => {
-  const inventoryPage = new InventoryPage(page);
+    for (const product of sortedProducts) {
+      expect(originalPrices.get(product.name)).toBe(product.price);
+    }
 
-  const originalProducts = await inventoryPage.getAllProducts();
-  await inventoryPage.sortProducts("lohi");
-  const sortedProducts = await inventoryPage.getAllProducts();
-
-  const originalPrices = new Map(
-    originalProducts.map(({ name, price }) => [name, price]),
-  );
-
-  for (const product of sortedProducts) {
-    expect(originalPrices.get(product.name)).toBe(product.price);
-  }
-
-  expect(sortedProducts).toHaveLength(originalProducts.length);
+    expect(sortedProducts).toHaveLength(originalProducts.length);
+  });
 });

@@ -1,11 +1,26 @@
 {
   "name": "qa-automation-framework",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {},
-  "keywords": [],
-  "author": "",
+  "description": "Playwright TypeScript UI and API automation framework",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep \"@smoke\"",
+    "test:regression": "playwright test --grep \"@regression\"",
+    "test:ui": "playwright test tests/ui tests/checkout",
+    "test:api": "playwright test --project=api --grep \"@api\"",
+    "test:visual": "playwright test tests/ui/visual.spec.ts --project=chromium",
+    "test:visual:update": "playwright test tests/ui/visual.spec.ts --project=chromium --update-snapshots",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report"
+  },
+  "keywords": [
+    "playwright",
+    "typescript",
+    "qa",
+    "automation",
+    "api-testing"
+  ],
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {

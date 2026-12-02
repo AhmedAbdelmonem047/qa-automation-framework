@@ -1,12 +1,9 @@
+import { sauceDemoProducts, type SauceDemoProduct } from "./saucedemo-data";
+
 export interface CheckoutCustomer {
   firstName: string;
   lastName: string;
   postalCode: string;
-}
-
-export interface CheckoutProduct {
-  name: string;
-  price: number;
 }
 
 export interface CheckoutValidationScenario {
@@ -17,19 +14,17 @@ export interface CheckoutValidationScenario {
 
 export interface CheckoutTestData {
   validCustomer: CheckoutCustomer;
-  selectedProduct: CheckoutProduct;
+  selectedProduct: SauceDemoProduct;
   taxRate: number;
-  validationScenarios: CheckoutValidationScenario[];
+  validationScenarios: readonly CheckoutValidationScenario[];
 }
 
-// Default customer information
 const defaultCustomer: CheckoutCustomer = {
   firstName: "Test",
   lastName: "User",
   postalCode: "12345",
 };
 
-// Factory for creating checkout customers with optional overrides
 export function createCheckoutCustomer(
   overrides: Partial<CheckoutCustomer> = {},
 ): CheckoutCustomer {
@@ -39,38 +34,27 @@ export function createCheckoutCustomer(
   };
 }
 
-// Shared checkout test data
 export const checkoutTestData: CheckoutTestData = {
   validCustomer: createCheckoutCustomer(),
 
   validationScenarios: [
     {
       name: "missing first name",
-      customer: createCheckoutCustomer({
-        firstName: "",
-      }),
+      customer: createCheckoutCustomer({ firstName: "" }),
       expectedError: "Error: First Name is required",
     },
     {
       name: "missing last name",
-      customer: createCheckoutCustomer({
-        lastName: "",
-      }),
+      customer: createCheckoutCustomer({ lastName: "" }),
       expectedError: "Error: Last Name is required",
     },
     {
       name: "missing postal code",
-      customer: createCheckoutCustomer({
-        postalCode: "",
-      }),
+      customer: createCheckoutCustomer({ postalCode: "" }),
       expectedError: "Error: Postal Code is required",
     },
   ],
 
-  selectedProduct: {
-    name: "Sauce Labs Backpack",
-    price: 29.99,
-  },
-
+  selectedProduct: sauceDemoProducts.backpack,
   taxRate: 0.08,
 };
