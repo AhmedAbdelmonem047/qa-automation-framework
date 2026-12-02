@@ -73,7 +73,6 @@ qa-automation-framework/
 │   ├── api-testing.md
 │   ├── debugging-findings.md
 │   ├── debugging-guide.md
-│   ├── project-restructure-guide.md
 │   ├── test-tagging.md
 │   ├── test-execution-report.md
 │   └── test-plan.md
