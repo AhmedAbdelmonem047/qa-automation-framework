@@ -1,15 +1,17 @@
 # vscode
 .vscode
 
-# Playwright
+# Debendencies
 node_modules/
+
+# Playwright generated artifacts
 /test-results/
 /playwright-report/
-/blob-report/
-/playwright/.cache/
+
+# Playwright authentication state
 /playwright/.auth/
 
-#.env
+# Environment variables
 .env
 .env.*
 !.env.example
