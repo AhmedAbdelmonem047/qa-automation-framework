@@ -9,7 +9,7 @@ A TypeScript automation project using Playwright for UI and API testing. The UI 
 - Typed, centralized test data for login, SauceDemo products, checkout, and API bookings.
 - UI regression coverage across Chromium, Firefox, and WebKit.
 - Chromium visual regression checks with committed platform-specific baselines.
-- API tests with authenticated operations, Zod response validation, and test-record cleanup.
+- API tests with authenticated operations, Zod response validation, unique booking data, test-scoped cleanup, and two-worker execution.
 - Network interception tests for successful and failed product image responses.
 - Postman collection and environment template.
 - GitHub Actions workflows for the full suite and visual baseline generation.
@@ -161,10 +161,16 @@ Run UI and checkout tests without the API project:
 npm run test:ui
 ```
 
-Run only API-tagged tests in the API project:
+Run only API-tagged tests in the API project (configured for two workers):
 
 ```bash
 npm run test:api
+```
+
+Repeat the API suite five times without retries to check parallel isolation:
+
+```bash
+npx playwright test --project=api --workers=2 --repeat-each=5 --retries=0
 ```
 
 Run visual regression tests in Chromium:
@@ -212,6 +218,7 @@ npx playwright test --ui
 - `authenticatedPage`: the project's default page, which uses the generated SauceDemo state.
 - `unauthenticatedPage`: a new browser context with empty cookies and local storage, while retaining the project's base URL and display settings.
 - `apiContext`: an unauthenticated Restful Booker request context.
+- `bookingCleanup`: a test-scoped owner that deletes and verifies booking records created by the current API test.
 - `authenticatedUser`: an API username and token obtained through the shared API authentication helper.
 - `authenticatedApiContext`: a Restful Booker request context with the token cookie configured.
 
@@ -242,13 +249,13 @@ All reusable non-secret test inputs live in `test-data/`:
 
 ## API test architecture
 
-The API suite uses `ApiClient` for Restful Booker operations. `utils/api-auth.ts` obtains API tokens through `ApiClient.createToken()` and validates successful token responses using `AuthTokenResponseSchema`.
+The API suite runs with two workers and uses `ApiClient` for Restful Booker operations. `utils/api-auth.ts` obtains API tokens through `ApiClient.createToken()` and validates successful token responses using `AuthTokenResponseSchema`.
 
-`tests/helpers/booking.helper.ts` validates booking-creation responses and extracts booking IDs. The API spec owns test scenarios, booking tracking, and cleanup. Cleanup authenticates only when the current test created booking records that need deletion.
+`tests/helpers/booking.helper.ts` extracts and registers a returned booking ID before validating the complete booking-creation response. The test-scoped `bookingCleanup` fixture in `fixtures/index.ts` owns only the records created by that test, deletes them during teardown, and verifies that each record returns HTTP 404. Booking test data uses `randomUUID()` values so parallel test records are distinguishable. The API project is configured for two workers; there is no module-level booking tracker.
 
 Zod schemas in `utils/schemas/booking.schema.ts` validate successful API responses at runtime. Invalid request payloads are kept in typed test-data factories and sent directly through Playwright's request context when they intentionally violate the normal `Booking` TypeScript type.
 
-See [docs/api-testing.md](docs/api-testing.md) for API authentication, cleanup, configuration, and execution details.
+See [docs/api-testing.md](docs/api-testing.md) for API authentication, test-scoped cleanup, parallel execution, order-independence checks, configuration, and execution details.
 
 ## Visual regression
 

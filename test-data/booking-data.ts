@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 export type BookingData = {
   firstname: string;
   lastname: string;
@@ -35,10 +37,14 @@ const defaultBooking: BookingData = {
 export function createBookingData(
   overrides: BookingOverrides = {},
 ): BookingData {
+  const uniqueId = randomUUID().slice(0, 8);
   const { bookingdates, ...otherOverrides } = overrides;
 
   return {
     ...defaultBooking,
+    firstname: `QA-${uniqueId}`,
+    lastname: `User-${uniqueId}`,
+    additionalneeds: `Test-${uniqueId}`,
     ...otherOverrides,
     bookingdates: {
       ...defaultBooking.bookingdates,

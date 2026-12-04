@@ -11,6 +11,7 @@ This project uses Playwright test tags to select focused test runs. Tags are ass
 | `@api`        | Restful Booker API coverage                                      | Every test in `tests/api/booking.spec.ts`                                                                                               |
 
 Every API test is also tagged `@regression`. The health check and successful booking creation additionally carry `@smoke`. UI smoke tests are also part of regression.
+The API project is configured for two workers. API tests that create records use the test-scoped `bookingCleanup` fixture; see [API testing](api-testing.md) for cleanup and parallel/order-independence verification.
 
 The authentication setup test in `tests/auth.setup.ts` is intentionally not tagged. Playwright runs the complete test set from required project dependencies even when the primary tests are filtered with `--grep`, so the setup project still creates `playwright/.auth/user.json` for the selected UI tests.
 

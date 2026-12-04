@@ -77,7 +77,7 @@ export default defineConfig({
   },
   // Retry configuration: 2 retries on CI, no retries locally
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  workers: process.env.CI ? 2 : undefined,
 
   // Reporter configuration: list reporter and HTML reporter
   reporter: [
@@ -117,7 +117,8 @@ export default defineConfig({
     {
       name: "api",
       testMatch: "**/api/**/*.spec.ts",
-      workers: 1,
+      // API tests own their data and cleanup through test-scoped fixtures.
+      workers: 2,
     },
     // UI tests projects for selected browsers
     ...browserProjects,

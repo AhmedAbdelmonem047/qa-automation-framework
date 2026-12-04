@@ -1,125 +1,44 @@
-import { test, expect } from "../../fixtures";
+import { test, expect, type BookingCleanup } from "../../fixtures";
 import { ApiClient, type Booking } from "../../utils/api-client";
 import {
   createBookingData,
   createBookingMissingLastName,
   createBookingWithInvalidTotalPrice,
 } from "../../test-data/booking-data";
-import { createApiToken, getApiBaseUrl } from "../../utils/api-auth";
-import { createBooking, getBookingId } from "../helpers/booking.helper";
+import {
+  createBooking,
+  getBookingId,
+  trackCreatedBookingId,
+} from "../helpers/booking.helper";
 import { BookingSchema } from "../../utils/schemas/booking.schema";
-import type { APIRequestContext } from "@playwright/test";
+
+async function createAndTrackBooking(
+  api: ApiClient,
+  booking: Booking,
+  bookingCleanup: BookingCleanup,
+) {
+  // createBooking registers the raw booking ID before full Zod validation.
+  return createBooking(api, booking, bookingCleanup.track);
+}
+
+async function createTestBooking(
+  api: ApiClient,
+  booking: Booking,
+  bookingCleanup: BookingCleanup,
+): Promise<number> {
+  const { response, responseBody } = await createAndTrackBooking(
+    api,
+    booking,
+    bookingCleanup,
+  );
+  expect(response.status()).toBe(200);
+  return getBookingId(responseBody);
+}
 
 test.describe(
   "Restful Booker API - Booking",
   { tag: ["@api", "@regression"] },
   () => {
-    // The API project is configured with one worker, so this per-test list is
-    // not shared by concurrently executing API tests.
-    let bookingIdsToCleanup: number[] = [];
-
-    test.beforeEach(() => {
-      bookingIdsToCleanup = [];
-    });
-
-    async function createAndTrackBooking(api: ApiClient, booking: Booking) {
-      const result = await createBooking(api, booking);
-      bookingIdsToCleanup.push(getBookingId(result.responseBody));
-      return result;
-    }
-
-    async function createTestBooking(
-      api: ApiClient,
-      booking: Booking,
-    ): Promise<number> {
-      const { response, responseBody } = await createAndTrackBooking(
-        api,
-        booking,
-      );
-      expect(response.status()).toBe(200);
-      return responseBody.bookingid;
-    }
-
-    function extractCreatedBookingId(body: unknown): number | undefined {
-      if (typeof body !== "object" || body === null || !("bookingid" in body)) {
-        return undefined;
-      }
-
-      const id = body.bookingid;
-      return typeof id === "number" && Number.isInteger(id) && id > 0
-        ? id
-        : undefined;
-    }
-
-    // Authenticate only when this test actually created records requiring cleanup.
-    test.afterEach(async ({ apiContext, playwright }) => {
-      const bookingIds = [...new Set(bookingIdsToCleanup)];
-      if (bookingIds.length === 0) {
-        return;
-      }
-
-      const cleanupFailures: string[] = [];
-      let cleanupContext: APIRequestContext | undefined;
-
-      try {
-        const username = process.env.API_USERNAME;
-        const password = process.env.API_PASSWORD;
-
-        if (!username || !password) {
-          throw new Error(
-            "API_USERNAME or API_PASSWORD is missing; created bookings could not be cleaned up.",
-          );
-        }
-
-        const token = await createApiToken(apiContext, { username, password });
-        cleanupContext = await playwright.request.newContext({
-          baseURL: getApiBaseUrl(),
-          extraHTTPHeaders: {
-            Accept: "application/json",
-            Cookie: `token=${token}`,
-          },
-        });
-
-        const cleanupApi = new ApiClient(cleanupContext);
-
-        for (const bookingId of bookingIds) {
-          try {
-            const deleteResponse = await cleanupApi.deleteBooking(bookingId);
-
-            if (deleteResponse.status() !== 201) {
-              cleanupFailures.push(
-                `Booking ${bookingId}: deletion returned ${deleteResponse.status()}`,
-              );
-              continue;
-            }
-
-            const verificationResponse = await cleanupApi.getBooking(bookingId);
-            if (verificationResponse.status() !== 404) {
-              cleanupFailures.push(
-                `Booking ${bookingId}: expected GET 404, received ${verificationResponse.status()}`,
-              );
-            }
-          } catch (error) {
-            cleanupFailures.push(
-              `Booking ${bookingId}: ${error instanceof Error ? error.message : String(error)}`,
-            );
-          }
-        }
-      } catch (error) {
-        cleanupFailures.push(
-          `Booking cleanup setup failed: ${error instanceof Error ? error.message : String(error)}`,
-        );
-      } finally {
-        bookingIdsToCleanup = [];
-        await cleanupContext?.dispose();
-      }
-
-      expect(
-        cleanupFailures,
-        `Booking cleanup failed:\n${cleanupFailures.join("\n")}`,
-      ).toEqual([]);
-    });
-
     test(
       "Health check returns 201 Created",
       { tag: "@smoke" },
@@ -133,12 +52,13 @@ test.describe(
     test(
       "Create booking successfully",
       { tag: "@smoke" },
-      async ({ apiContext }) => {
+      async ({ apiContext, bookingCleanup }) => {
         const api = new ApiClient(apiContext);
         const bookingData = createBookingData();
         const { response, responseBody } = await createAndTrackBooking(
           api,
           bookingData,
+          bookingCleanup,
         );
 
         expect(response.status()).toBe(200);
@@ -146,10 +66,17 @@ test.describe(
       },
     );
 
-    test("Retrieve booking by ID successfully", async ({ apiContext }) => {
+    test("Retrieve booking by ID successfully", async ({
+      apiContext,
+      bookingCleanup,
+    }) => {
       const api = new ApiClient(apiContext);
       const bookingData = createBookingData();
-      const bookingId = await createTestBooking(api, bookingData);
+      const bookingId = await createTestBooking(
+        api,
+        bookingData,
+        bookingCleanup,
+      );
 
       const response = await api.getBooking(bookingId);
       expect(response.status()).toBe(200);
@@ -161,11 +88,16 @@ test.describe(
     test("Update booking successfully with authentication", async ({
       apiContext,
       authenticatedApiContext,
+      bookingCleanup,
     }) => {
       const api = new ApiClient(apiContext);
       const authenticatedApi = new ApiClient(authenticatedApiContext);
       const originalBooking = createBookingData();
-      const bookingId = await createTestBooking(api, originalBooking);
+      const bookingId = await createTestBooking(
+        api,
+        originalBooking,
+        bookingCleanup,
+      );
 
       const updatedBooking: Booking = {
         ...originalBooking,
@@ -175,7 +107,7 @@ test.describe(
         depositpaid: false,
         bookingdates: {
           checkin: originalBooking.bookingdates.checkin,
-          checkout: "2026-12-16",
+          checkout: "2030-01-12",
         },
         additionalneeds: "Late checkout",
       };
@@ -201,11 +133,16 @@ test.describe(
     test("Delete booking successfully with authentication", async ({
       apiContext,
       authenticatedApiContext,
+      bookingCleanup,
     }) => {
       const api = new ApiClient(apiContext);
       const authenticatedApi = new ApiClient(authenticatedApiContext);
       const bookingData = createBookingData();
-      const bookingId = await createTestBooking(api, bookingData);
+      const bookingId = await createTestBooking(
+        api,
+        bookingData,
+        bookingCleanup,
+      );
 
       const deleteResponse = await authenticatedApi.deleteBooking(bookingId);
       expect(deleteResponse.status()).toBe(201);
@@ -213,14 +150,14 @@ test.describe(
       const verificationResponse = await api.getBooking(bookingId);
       expect(verificationResponse.status()).toBe(404);
 
-      bookingIdsToCleanup = bookingIdsToCleanup.filter(
-        (id) => id !== bookingId,
-      );
+      // Relinquish cleanup ownership only after deletion is verified.
+      bookingCleanup.forget(bookingId);
     });
 
     test.describe("Negative scenarios", () => {
       test("Reject booking creation when a required field is missing", async ({
         apiContext,
+        bookingCleanup,
       }) => {
         test.fail(true, "Known API validation limitation");
 
@@ -229,19 +166,15 @@ test.describe(
           data: incompleteBooking,
         });
 
-        if (response.ok()) {
-          const body: unknown = await response.json();
-          const bookingId = extractCreatedBookingId(body);
-          if (bookingId !== undefined) {
-            bookingIdsToCleanup.push(bookingId);
-          }
-        }
-
+        // The practice API may unexpectedly accept malformed input. Capture
+        // any returned ID before asserting the expected validation response.
+        await trackCreatedBookingId(response, bookingCleanup.track);
         expect(response.status()).toBe(400);
       });
 
       test("Reject booking creation with an invalid data type", async ({
         apiContext,
+        bookingCleanup,
       }) => {
         test.fail(true, "Known API validation limitation");
 
@@ -250,23 +183,21 @@ test.describe(
           data: invalidBooking,
         });
 
-        if (response.ok()) {
-          const body: unknown = await response.json();
-          const bookingId = extractCreatedBookingId(body);
-          if (bookingId !== undefined) {
-            bookingIdsToCleanup.push(bookingId);
-          }
-        }
-
+        await trackCreatedBookingId(response, bookingCleanup.track);
         expect(response.status()).toBe(400);
       });
 
       test("Reject booking update without authentication", async ({
         apiContext,
+        bookingCleanup,
       }) => {
         const api = new ApiClient(apiContext);
         const bookingData = createBookingData();
-        const bookingId = await createTestBooking(api, bookingData);
+        const bookingId = await createTestBooking(
+          api,
+          bookingData,
+          bookingCleanup,
+        );
 
         const response = await apiContext.put(`/booking/${bookingId}`, {
           data: {
@@ -287,10 +218,15 @@ test.describe(
 
       test("Reject booking deletion with an invalid token", async ({
         apiContext,
+        bookingCleanup,
       }) => {
         const api = new ApiClient(apiContext);
         const bookingData = createBookingData();
-        const bookingId = await createTestBooking(api, bookingData);
+        const bookingId = await createTestBooking(
+          api,
+          bookingData,
+          bookingCleanup,
+        );
 
         const response = await apiContext.delete(`/booking/${bookingId}`, {
           headers: {

@@ -153,9 +153,11 @@ Cross-browser coverage should be limited to the browsers configured in `playwrig
 
 Tests should not rely on another test having run first. Use unique test data when possible, avoid assumptions about records in the shared public API, and clean up created records when practical. If the external service is unavailable or rate-limited, record the run as blocked by the dependency rather than treating it as an application defect.
 
+For Restful Booker, `createBookingData()` adds a `randomUUID()` suffix to distinguish each test-created record. The test-scoped `bookingCleanup` fixture owns the IDs created by one test, registers IDs before full response-schema validation, and deletes/verifies those records during fixture teardown. The API Playwright project is configured with two workers. Do not introduce a module-level mutable booking tracker or serial test dependency. Treat order independence as runtime-verified only after the one-worker baseline and repeated two-worker suite both complete successfully.
+
 ## 8. End-to-End UI Exercise Coverage
 
-The SauceDemo UI scope includes end-to-end exercises for product selection, cart management, checkout, negative validation, and selector maintainability. The latest Chromium/Firefox verification reported 102 tests passed and 0 failed. Individual per-browser counts and the execution date were not supplied; the test execution report records those limitations.
+The SauceDemo UI scope includes end-to-end exercises for product selection, cart management, checkout, negative validation, and selector maintainability. The latest previously reported Chromium/Firefox UI verification recorded 102 tests passed and 0 failed. Individual per-browser counts and the execution date were not supplied. This historical UI result does not verify the later D14 API parallel-execution changes; see `docs/test-execution-report.md` for the D14 verification status.
 
 | Area                                             | Coverage / engineering activity                                                                                                                                                                                                                               | Completion evidence                                                                                                        |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -172,7 +174,7 @@ The SauceDemo UI scope includes end-to-end exercises for product selection, cart
 - Verify subtotal, tax, and total against expected values and check the arithmetic relationship using the displayed amounts.
 - The empty-cart test records the observed zero-value checkout summary and stops before submitting an empty order. Treat this as an application-behavior observation, not a desired business rule.
 - Unavailable-product testing is N/A because the practice application does not expose a reliable out-of-stock or stock-availability state.
-- The latest Chromium/Firefox validation reported 102 passed and 0 failed. The November 18, 2026 three-browser baseline remains a separate earlier run.
+- The previously reported Chromium/Firefox validation recorded 102 passed and 0 failed, with no supplied execution date or per-browser split. It predates the D14 API parallel-execution changes. The November 18, 2026 three-browser baseline remains a separate earlier run.
 
 ## 9. Test Environments
 

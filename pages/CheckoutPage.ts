@@ -80,13 +80,18 @@ export class CheckoutPage {
   }
 
   async fillCustomerInformation(customer: CheckoutCustomer): Promise<void> {
-    await this.firstNameInput.fill(customer.firstName);
+    await this.fillFirstName(customer.firstName);
     await this.lastNameInput.fill(customer.lastName);
     await this.postalCodeInput.fill(customer.postalCode);
   }
 
   async fillFirstName(value: string): Promise<void> {
-    await this.firstNameInput.fill(value);
+    if (value.length === 0) {
+      await this.firstNameInput.fill("");
+      return;
+    }
+
+    await this.typeFirstName(value);
   }
 
   async fillLastName(value: string): Promise<void> {
