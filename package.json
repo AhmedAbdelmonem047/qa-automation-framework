@@ -12,7 +12,9 @@
     "test:visual": "playwright test tests/ui/visual.spec.ts --project=chromium",
     "test:visual:update": "playwright test tests/ui/visual.spec.ts --project=chromium --update-snapshots",
     "typecheck": "tsc --noEmit",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "allure:generate": "allure generate allure-results --clean",
+    "allure:open": "allure open allure-report"
   },
   "keywords": [
     "playwright",
@@ -26,6 +28,8 @@
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
+    "allure": "^3.33.0",
+    "allure-playwright": "^3.16.0",
     "dotenv": "^18.0.10",
     "zod": "^4.6.7"
   },

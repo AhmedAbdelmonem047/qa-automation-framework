@@ -209,6 +209,20 @@ npx playwright test --headed
 npx playwright test --ui
 ```
 
+## Reports and debugging
+
+Playwright writes the HTML report to `playwright-report/`. After a test run, open it with:
+
+```bash
+npm run report
+```
+
+For failed browser tests, the configured artifacts are screenshots, retained videos, and retained traces under `test-results/`. API tests use request contexts rather than browser pages, so browser screenshots and videos are not expected for API failures.
+
+When the Allure Playwright reporter is enabled, generate and open the additional Allure Report 3 view with `npx allure generate allure-results` and `npx allure open allure-report`. Allure is an additional report, not a replacement for the Playwright HTML report.
+
+See [Reporting and failure debugging](docs/debugging-guide.md) for report interpretation, artifact inspection, CI artifact retrieval, reproduction commands, and a failure-triage checklist. Use [Debugging findings](docs/debugging-findings.md) to record evidence-based diagnoses and [Test execution report](docs/test-execution-report.md) to record actual run results.
+
 ## Authentication and fixtures
 
 `tests/auth.setup.ts` logs into SauceDemo using the environment variables and saves browser storage state to `playwright/.auth/user.json`. The Chromium, Firefox, and WebKit projects depend on the setup project and use that state by default.

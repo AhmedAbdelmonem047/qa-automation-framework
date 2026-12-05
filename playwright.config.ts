@@ -79,7 +79,7 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 2 : undefined,
 
-  // Reporter configuration: list reporter and HTML reporter
+  // Reporter configuration: terminal, HTML, and Allure
   reporter: [
     ["list"],
     [
@@ -87,6 +87,12 @@ export default defineConfig({
       {
         outputFolder: "playwright-report",
         open: "never",
+      },
+    ],
+    [
+      "allure-playwright",
+      {
+        resultsDir: "allure-results",
       },
     ],
   ],
