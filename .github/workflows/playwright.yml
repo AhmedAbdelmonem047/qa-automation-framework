@@ -45,13 +45,21 @@ jobs:
       - name: Run smoke tests
         run: npm run test:smoke
 
+      - name: Upload Playwright HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-playwright-html-report
+          path: playwright-report/
+          retention-days: 30
+          if-no-files-found: warn
+
       - name: Upload smoke test artifacts
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: smoke-test-artifacts
           path: |
-            playwright-report/
             test-results/
             allure-results/
           retention-days: 30

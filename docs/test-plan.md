@@ -2,16 +2,16 @@
 
 ## 1. Document Information
 
-| Item                       | Value                                                   |
-| -------------------------- | ------------------------------------------------------- |
-| Project                    | QA Automation Framework                                 |
-| Repository                 | `qa-automation-framework`                               |
-| Status                     | Maintained test plan; current UI exercises implemented  |
-| Primary tools              | Playwright, TypeScript, Postman, Newman, GitHub Actions |
-| UI application under test  | SauceDemo — <https://www.saucedemo.com>                 |
-| API application under test | Restful Booker — <https://restful-booker.herokuapp.com> |
+| Item                       | Value                                                            |
+| -------------------------- | ---------------------------------------------------------------- |
+| Project                    | QA Automation Framework                                          |
+| Repository                 | `qa-automation-framework`                                        |
+| Status                     | Active test plan; 45 logical UI/API cases documented             |
+| Primary tools              | Playwright Test, TypeScript, Postman CLI, Allure, GitHub Actions |
+| UI application under test  | SauceDemo — <https://www.saucedemo.com>                          |
+| API application under test | Restful Booker — <https://restful-booker.herokuapp.com>          |
 
-This document describes the intended testing scope and execution approach for this portfolio project. Update it when the implementation or target applications change.
+This document describes the intended testing scope and execution approach for this portfolio project. The corresponding [test case list](test-case-list.md), [traceability matrix](traceability-matrix.md), and [defect reports / controlled examples](defect-reports/README.md) provide the case-level and evidence-level detail. Update these documents when the implementation or target applications change.
 
 ## 2. Objective
 
@@ -40,7 +40,7 @@ Restful Booker is a public demo REST API for booking-related operations. The API
 
 Target: <https://restful-booker.herokuapp.com>
 
-The API is a shared public demo service. Its data and availability may change independently of this repository.
+The API is a shared public demo service. Its data and availability may change independently of this repository. SauceDemo and Restful Booker are separate practice systems; this project does not claim a hybrid UI/API workflow or shared transaction data between them.
 
 ## 4. Scope
 
@@ -68,8 +68,7 @@ The API is a shared public demo service. Its data and availability may change in
 
 - Creating a booking.
 - Retrieving a booking by ID.
-- Retrieving the booking list where appropriate.
-- Updating and partially updating a booking.
+- Updating a booking with a full `PUT` request.
 - Deleting a booking.
 - Authentication token creation and use for protected operations.
 - Required-field, invalid-input, and representative error responses.
@@ -83,8 +82,8 @@ Tests should create their own data where practical and clean up data they create
 - Page Object Model for UI interactions.
 - Reusable fixtures and shared utilities.
 - Centralized test data and configuration.
-- API automation using Playwright API request support and/or Postman collections.
-- Postman collections and environment files, with Newman execution.
+- API automation using Playwright `APIRequestContext` and the exported Postman collection.
+- Postman collection and environment files, with a documented Postman CLI command (`npm run postman:run`). The CLI command is separate from the Playwright API suite and is not currently part of the GitHub Actions workflow.
 - Playwright HTML reports, screenshots, and traces for useful failures.
 - GitHub Actions workflow for automated execution.
 - Clear documentation of setup, execution, coverage, and known limitations.
@@ -104,23 +103,23 @@ The following are intentionally outside this project's scope:
 - Testing the internal implementation or source code of the demo applications.
 - Guaranteeing availability or data stability of the public demo services.
 
-These exclusions may be revisited in a future project, but they are not required deliverables for this framework.
+These exclusions may be revisited in a future project, but they are not required deliverables for this framework. Booking-list retrieval and partial `PATCH` behavior are not currently represented by an automated test case and should be treated as future coverage rather than completed coverage.
 
 ## 6. Test Types
 
-| Test type                    | Application / layer  | Purpose                                                                          |
-| ---------------------------- | -------------------- | -------------------------------------------------------------------------------- |
-| Functional UI                | SauceDemo            | Verify key user-facing features and workflows                                    |
-| Negative UI                  | SauceDemo            | Verify invalid input, required-field validation, and negative checkout behavior  |
-| Boundary / empty-state UI    | SauceDemo            | Verify empty-cart state and document whether checkout is permitted without items |
-| UI regression                | SauceDemo            | Re-run critical journeys after changes                                           |
-| API functional               | Restful Booker       | Verify supported endpoint behavior                                               |
-| API negative                 | Restful Booker       | Verify invalid, missing, or unauthorized requests                                |
-| API contract / schema checks | Restful Booker       | Check response structure and important data types                                |
-| Integration-flow checks      | Framework test layer | Verify selected sequences across related API operations                          |
-| Smoke checks                 | UI and API           | Quickly verify that critical paths are working                                   |
-| Cross-browser checks         | SauceDemo            | Run selected UI coverage in configured Playwright browsers                       |
-| CI checks                    | Repository           | Verify that tests can run in a clean automated environment                       |
+| Test type                    | Application / layer | Purpose                                                                                |
+| ---------------------------- | ------------------- | -------------------------------------------------------------------------------------- |
+| Functional UI                | SauceDemo           | Verify key user-facing features and workflows                                          |
+| Negative UI                  | SauceDemo           | Verify invalid input, required-field validation, and negative checkout behavior        |
+| Boundary / empty-state UI    | SauceDemo           | Verify empty-cart state and document whether checkout is permitted without items       |
+| UI regression                | SauceDemo           | Re-run critical journeys after changes                                                 |
+| API functional               | Restful Booker      | Verify supported endpoint behavior                                                     |
+| API negative                 | Restful Booker      | Verify invalid, missing, or unauthorized requests                                      |
+| API contract / schema checks | Restful Booker      | Check response structure and important data types                                      |
+| API lifecycle checks         | Restful Booker      | Verify create, retrieve, update, and delete operations on test-created booking records |
+| Smoke checks                 | UI and API          | Quickly verify that critical paths are working                                         |
+| Cross-browser checks         | SauceDemo           | Run selected UI coverage in configured Playwright browsers                             |
+| CI checks                    | Repository          | Verify that tests can run in a clean automated environment                             |
 
 Cross-browser coverage should be limited to the browsers configured in `playwright.config.ts`; do not claim coverage for browsers that have not actually been run.
 
@@ -142,12 +141,12 @@ Cross-browser coverage should be limited to the browsers configured in `playwrig
 
 ### API
 
-- Keep API tests under `tests/api/` and related multi-step checks under `tests/integration/`.
+- Keep Restful Booker API tests under `tests/api/`; multi-step booking lifecycle checks are kept in that API suite.
 - Use isolated test data where possible.
 - Assert status codes, response bodies, and relevant headers.
 - Do not hard-code secrets or authentication tokens.
-- Store Postman collections in `postman/collections/` and non-secret environment configuration in `postman/environments/`.
-- Use Newman to run the Postman collection from the command line or CI.
+- Store the exported collection in `postman/collections/` and the non-secret environment template in `postman/environments/`.
+- Use the documented Postman CLI command (`npm run postman:run`) for a separate command-line collection run after Postman CLI is installed. A successful CLI run has not yet been recorded in the project execution evidence.
 
 ### Test independence and cleanup
 
@@ -176,7 +175,13 @@ The SauceDemo UI scope includes end-to-end exercises for product selection, cart
 - Unavailable-product testing is N/A because the practice application does not expose a reliable out-of-stock or stock-availability state.
 - The previously reported Chromium/Firefox validation recorded 102 passed and 0 failed, with no supplied execution date or per-browser split. It predates the D14 API parallel-execution changes. The November 18, 2026 three-browser baseline remains a separate earlier run.
 
-## 9. Test Environments
+## 9. Test Case Management and Traceability
+
+The current repository documents 45 logical test cases: 36 SauceDemo UI cases and 9 Restful Booker API cases. The current API case set covers full booking updates (`PUT`); booking-list retrieval and partial updates (`PATCH`) are not currently covered by a named case. The Playwright project matrix expands UI cases for each configured browser, so the number reported by `npx playwright test --list` varies with `BROWSERS` and includes the authentication setup test. At the D16-T4 review snapshot, the command reported 118 discovered entries across nine files. This is a discovery count, not an execution result.
+
+Use [test-case-list.md](test-case-list.md) for case IDs, preconditions, steps, expected results, priority, and automation mapping. Use [traceability-matrix.md](traceability-matrix.md) to map project requirements to test cases and source files. Use [defect-reports/](defect-reports/README.md) for the two observed API validation mismatches and one empty-cart behavior example that still requires product-rule confirmation.
+
+## 10. Test Environments
 
 | Environment       | Purpose                        | Configuration                                                                                                         |
 | ----------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
@@ -194,7 +199,7 @@ The SauceDemo UI scope includes end-to-end exercises for product selection, cart
 - Make the selected browser projects and retry behavior explicit in `playwright.config.ts`.
 - The public API may be intermittently unavailable; document the date and effect of any blocked run.
 
-## 10. Risks and Mitigations
+## 11. Risks and Mitigations
 
 | Risk                                      | Impact                                                    | Mitigation                                                                                                    |
 | ----------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -207,7 +212,7 @@ The SauceDemo UI scope includes end-to-end exercises for product selection, cart
 | Incomplete test data cleanup              | Later runs become unreliable                              | Use unique data and cleanup steps; make cleanup failures visible                                              |
 | Overly broad test coverage                | Suite becomes slow and difficult to maintain              | Prioritize critical flows and keep smoke checks separate from broader regression runs                         |
 
-## 11. Entry Criteria
+## 12. Entry Criteria
 
 Testing may begin when:
 
@@ -221,7 +226,7 @@ Testing may begin when:
 
 For CI execution, the workflow must be configured with the required Node.js version and secrets, if any.
 
-## 12. Exit Criteria
+## 13. Exit Criteria
 
 A test run can be considered complete when:
 
@@ -234,19 +239,19 @@ A test run can be considered complete when:
 
 A project milestone is ready for completion when the planned critical UI and API scenarios are implemented, the documented local commands work, and the GitHub Actions workflow completes successfully in a clean run. A passing run is evidence for the tested scope only; it is not proof that the applications are defect-free.
 
-## 13. Deliverables
+## 14. Deliverables
 
 - Playwright + TypeScript framework and configuration.
 - UI tests for SauceDemo.
 - API tests for Restful Booker.
 - Page objects, fixtures, utilities, and test data.
 - Postman collection and environment template.
-- Newman execution support.
+- Postman CLI execution script and command documentation.
 - Playwright HTML report and failure artifacts.
 - GitHub Actions workflow.
 - `README.md` with setup and run instructions.
 - Test documentation under `docs/`, including this test plan.
 
-## 14. Review and Maintenance
+## 15. Review and Maintenance
 
 Review this plan when the target applications, test scope, configuration, or framework structure changes. Keep the README commands aligned with the actual `package.json` scripts and CI workflow. Do not document a test, browser, or CI capability as implemented until it has been added and executed successfully.

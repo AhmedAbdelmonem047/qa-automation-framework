@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "report": "playwright show-report",
     "allure:generate": "allure generate allure-results --clean",
-    "allure:open": "allure open allure-report"
+    "allure:open": "allure open allure-report",
+    "postman:run": "postman collection run postman/collections/restful-booker.postman_collection.json --environment postman/environments/restful-booker.postman_environment.json"
   },
   "keywords": [
     "playwright",

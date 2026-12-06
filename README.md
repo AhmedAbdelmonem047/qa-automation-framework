@@ -73,8 +73,15 @@ qa-automation-framework/
 │   ├── api-testing.md
 │   ├── debugging-findings.md
 │   ├── debugging-guide.md
+│   ├── defect-reports/
+│   │   ├── README.md
+│   │   ├── DFR-001-booking-missing-lastname-returns-500.md
+│   │   ├── DFR-002-booking-invalid-totalprice-returns-200.md
+│   │   └── DFR-003-empty-cart-checkout-zero-value-summary.md
+│   ├── test-case-list.md
 │   ├── test-tagging.md
 │   ├── test-execution-report.md
+│   ├── traceability-matrix.md
 │   └── test-plan.md
 ├── fixtures/
 │   └── index.ts
@@ -221,7 +228,7 @@ For failed browser tests, the configured artifacts are screenshots, retained vid
 
 When the Allure Playwright reporter is enabled, generate and open the additional Allure Report 3 view with `npx allure generate allure-results` and `npx allure open allure-report`. Allure is an additional report, not a replacement for the Playwright HTML report.
 
-See [Reporting and failure debugging](docs/debugging-guide.md) for report interpretation, artifact inspection, CI artifact retrieval, reproduction commands, and a failure-triage checklist. Use [Debugging findings](docs/debugging-findings.md) to record evidence-based diagnoses and [Test execution report](docs/test-execution-report.md) to record actual run results.
+See [Reporting and failure debugging](docs/debugging-guide.md) for report interpretation, artifact inspection, CI artifact retrieval, reproduction commands, and a failure-triage checklist. Use [Test plan](docs/test-plan.md) for scope and execution criteria, [Test case list](docs/test-case-list.md) for the 45 logical scenarios, and [Traceability matrix](docs/traceability-matrix.md) to follow each requirement to its automated tests. [Defect reports and controlled examples](docs/defect-reports/README.md), [Debugging findings](docs/debugging-findings.md), and [Test execution report](docs/test-execution-report.md) preserve observed issues, diagnoses, and actual run results.
 
 ## Authentication and fixtures
 
@@ -279,7 +286,7 @@ Do not update baselines automatically during ordinary test runs. Review the scre
 
 ## Postman
 
-The Postman collection and environment export are in `postman/collections/` and `postman/environments/`. Newman execution is not currently part of the automated workflow.
+The Postman collection and environment export are in `postman/collections/` and `postman/environments/`. After installing Postman CLI, run the exported collection with `npm run postman:run`. Postman CLI execution is not currently part of the GitHub Actions workflow; see `postman/README.md`.
 
 ## Continuous integration
 

@@ -233,18 +233,22 @@ Use the following order to avoid changing selectors or increasing timeouts befor
 
 ## 7. Retrieve and inspect CI artifacts
 
-When the GitHub Actions workflow uploads artifacts:
+The smoke job uploads the Playwright HTML report as a dedicated artifact named `smoke-playwright-html-report`. It also uploads the separate `smoke-test-artifacts` bundle containing `test-results/` and `allure-results/`. The regression job uploads `regression-test-artifacts`.
 
-1. Open the failed workflow run in the repository's **Actions** tab.
-2. Select the failed job (smoke or regression) and read the first failure in the job log.
-3. In the run's **Artifacts** section, download the matching artifact bundle.
-4. Extract the bundle locally. It should contain the uploaded report and/or `test-results/` files, depending on which paths were produced.
-5. Open the extracted Playwright report from the directory containing it:
+GitHub Actions stores the HTML report as a downloadable artifact; it does not render the report directly inside the Actions page. To open the smoke report:
+
+1. Open the workflow run in the repository's **Actions** tab.
+2. In the run summary, find the **Artifacts** section.
+3. Download `smoke-playwright-html-report` and extract the ZIP file. The extracted directory should contain `index.html` and the report's supporting files.
+4. From the project root, run `npx playwright show-report` and pass the path to the extracted directory that contains `index.html`:
 
    ```bash
-   npx playwright show-report playwright-report
+   npx playwright show-report "<path-to-extracted-report-directory>"
    ```
 
+   Keep the project dependencies installed so the local Playwright CLI is available. Playwright opens the report in your browser.
+
+5. Download `smoke-test-artifacts` or `regression-test-artifacts` as applicable when you also need the raw failure artifacts or Allure results. Extract the bundle locally; its contents depend on which files were produced.
 6. Open a downloaded trace using its extracted path:
 
    ```bash
